@@ -147,22 +147,25 @@ function mipLevelSize (dim, level) {
 // Parse `uniform <type> <name>[N];` declarations out of GLSL source so we can declare
 // them to Babylon's Effect and dispatch the correct setter by type. (webgl2.js gets this
 // from gl.getActiveUniform; we read it from source — same result for our shaders.)
-const UNIFORM_RE = /\buniform\s+(?:highp\s+|mediump\s+|lowp\s+)?(\w+)\s+(\w+)\s*(?:\[\s*\d+\s*\]\s*)?;/g
-function parseUniforms (source) {
+const UNIFORM_RE = /\buniform\s+(?:highp\s+|mediump\s+|lowp\s+)?(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\]\s*)?;/g
+export function parseUniforms (source) {
   const uniformTypes = {} // name -> 'float'|'int'|'bool'|'vec2'|...
+  const uniformArraySizes = {} // name -> N for `uniform <type> <name>[N];`
   const samplerNames = []
   let m
   UNIFORM_RE.lastIndex = 0
   while ((m = UNIFORM_RE.exec(source)) !== null) {
     const type = m[1]
     const name = m[2]
+    const arraySize = m[3] ? Number.parseInt(m[3], 10) : 0
     if (type.startsWith('sampler')) {
       if (!samplerNames.includes(name)) samplerNames.push(name)
     } else {
       uniformTypes[name] = type
+      if (arraySize > 0) uniformArraySizes[name] = arraySize
     }
   }
-  return { uniformTypes, samplerNames, uniformNames: Object.keys(uniformTypes) }
+  return { uniformTypes, uniformArraySizes, samplerNames, uniformNames: Object.keys(uniformTypes) }
 }
 
 // Guarantee `#version 300 es` is first (+ highp precision) so Babylon takes the GLSL ES3 path
@@ -750,6 +753,7 @@ export class BabylonBackend {
     const fu = parseUniforms(cleaned)
     const vu = parseUniforms(vsource)
     const uniformTypes = { ...vu.uniformTypes, ...fu.uniformTypes }
+    const uniformArraySizes = { ...vu.uniformArraySizes, ...fu.uniformArraySizes }
     const samplerNames = [...new Set([...vu.samplerNames, ...fu.samplerNames])]
     const uniformNames = Object.keys(uniformTypes)
     const defines = spec.defines && Object.keys(spec.defines).length
@@ -775,7 +779,7 @@ export class BabylonBackend {
     // the block(s) are extracted lazily on first draw (see _bindUniformBlocks). The ~31 other
     // effects that carry a uniformLayout use plain uniforms in their WebGL2 GLSL (the layout is
     // WGSL/fallback metadata) → ACTIVE_UNIFORM_BLOCKS === 0 → the bind is a no-op for them.
-    const rec = { wrapper, uniformTypes, samplerSet: new Set(samplerNames), hasCustomVertex, uniformLayout: spec.uniformLayout || null }
+    const rec = { wrapper, uniformTypes, uniformArraySizes, samplerSet: new Set(samplerNames), hasCustomVertex, uniformLayout: spec.uniformLayout || null }
     // Bind inputs + uniforms at draw time (onApply fires after enableEffect, before draw).
     wrapper.onApplyObservable.add(() => {
       if (!this._bindPass || this._bindPass.__copySrc) return
@@ -1172,12 +1176,13 @@ export class BabylonBackend {
 
   _bindUniforms (pass, prog, effect, state) {
     const types = prog.uniformTypes
+    const arraySizes = prog.uniformArraySizes
     if (pass.uniforms) {
       for (const name in pass.uniforms) {
         if (!(name in types)) continue
         const v = pass.uniforms[name]
         if (v === undefined || v === null) continue
-        this._setUniform(effect, name, types[name], v)
+        this._setUniform(effect, name, types[name], v, arraySizes ? arraySizes[name] : 0)
       }
     }
     if (state && state.globalUniforms) {
@@ -1186,33 +1191,53 @@ export class BabylonBackend {
         if (!(name in types)) continue
         const v = state.globalUniforms[name]
         if (v === undefined || v === null) continue
-        this._setUniform(effect, name, types[name], v)
+        this._setUniform(effect, name, types[name], v, arraySizes ? arraySizes[name] : 0)
       }
     }
   }
 
-  _setUniform (effect, name, type, value) {
+  _setUniform (effect, name, type, value, arraySize = 0) {
     switch (type) {
       case 'float':
-        effect.setFloat(name, Array.isArray(value) ? value[0] : value)
+        if (arraySize > 0 || value instanceof Float32Array) {
+          effect.setArray(name, (value instanceof Float32Array || Array.isArray(value)) ? value : [value])
+        } else {
+          effect.setFloat(name, Array.isArray(value) ? value[0] : value)
+        }
         break
       case 'int':
-        effect.setInt(name, typeof value === 'boolean' ? (value ? 1 : 0) : (value | 0))
+        if (arraySize > 0) {
+          effect.setIntArray(name, (Array.isArray(value) || ArrayBuffer.isView(value)) ? value : [value | 0])
+        } else {
+          effect.setInt(name, typeof value === 'boolean' ? (value ? 1 : 0) : (value | 0))
+        }
         break
       case 'bool':
         effect.setBool(name, typeof value === 'boolean' ? value : !!value)
         break
       case 'vec2': {
+        if (arraySize > 0) {
+          effect.setArray2(name, value)
+          break
+        }
         const a = Array.isArray(value) ? value : [value, value]
         effect.setFloat2(name, a[0] ?? 0, a[1] ?? 0)
         break
       }
       case 'vec3': {
+        if (arraySize > 0) {
+          effect.setArray3(name, value)
+          break
+        }
         const a = Array.isArray(value) ? value : [value, value, value]
         effect.setFloat3(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0)
         break
       }
       case 'vec4': {
+        if (arraySize > 0) {
+          effect.setArray4(name, value)
+          break
+        }
         const a = Array.isArray(value) ? value : [value, value, value, value]
         effect.setFloat4(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 1)
         break

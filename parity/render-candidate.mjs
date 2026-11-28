@@ -109,6 +109,12 @@ const MIDI_INPUT = { midi: { clockCount: 96, notes: [
   { ch: 2, key: 48, velocity: 127, order: 3 },
   { ch: 9, key: 84, velocity: 32, order: 4 }
 ] } }
+const AUDIO_INPUT = {
+  audio: {
+    waveform: Array.from({ length: 128 }, (_, i) => +(0.5 + 0.4 * Math.sin((i / 128) * Math.PI * 4)).toFixed(6)),
+    spectrum: Array.from({ length: 128 }, (_, i) => +(0.9 - 0.8 * (i / 127)).toFixed(6))
+  }
+}
 
 export const EXTERNAL_FIXTURES = {
   // media: deterministic non-square host image (odd dimensions exercise the aspect/crop math),
@@ -123,6 +129,9 @@ export const EXTERNAL_FIXTURES = {
   // roll: the engine's own MidiState with deterministic note events + clock.
   roll: MIDI_INPUT,
   roll_midi: MIDI_INPUT,
+  // scope / spectrum: the engine's own AudioState with deterministic non-silent waveform and spectrum.
+  scope: AUDIO_INPUT,
+  spectrum: AUDIO_INPUT,
   // meshLoader: the deterministic OBJ above through the engine's own parser/pack/upload path.
   mesh_obj: { obj: EXTERNAL_FIXTURE_OBJ }
 }

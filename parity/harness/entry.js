@@ -9,7 +9,7 @@ import '@babylonjs/core/Shaders/postprocess.vertex.js' // register EffectRendere
 // The fat graph already embeds GLSL, so the runtime only needs `Pipeline` from the vendored
 // published engine (vendor/noisemaker — the same artifact noisedeck.app ships). In a browser the
 // core ESM evaluates directly (HTMLElement exists); no sibling checkout, nothing in `..`.
-import { Pipeline, WebGL2Backend, MidiState, CanvasRenderer, compileGraph } from '../../vendor/noisemaker/noisemaker-shaders-core.esm.js'
+import { Pipeline, WebGL2Backend, MidiState, AudioState, CanvasRenderer, compileGraph } from '../../vendor/noisemaker/noisemaker-shaders-core.esm.js'
 import { BabylonBackend } from '../../src/runtime/babylonBackend.js'
 import { NoisemakerRenderer } from '../../src/runtime/renderer.js'
 
@@ -93,6 +93,15 @@ async function nmApplyExternalInputs (pipeline, backend, engine, fat, external, 
     midi.clockCount = external.midi.clockCount
     pipeline.setMidiState(midi)
     applied.midi = { channels: external.midi.notes.length, clockCount: external.midi.clockCount }
+  }
+  if (external.audio) {
+    // The engine's own AudioState (exported by the published bundle): deterministic non-silent
+    // waveform and spectrum arrays attached via pipeline.setAudioState(state).
+    const audio = new AudioState()
+    if (external.audio.waveform) audio.waveform.set(external.audio.waveform)
+    if (external.audio.spectrum) audio.spectrum.set(external.audio.spectrum)
+    pipeline.setAudioState(audio)
+    applied.audio = { waveformLength: audio.waveform.length, spectrumLength: audio.spectrum.length }
   }
   if (external.media) {
     const pass = fat.passes.find(p => p.effectFunc === 'media' && p.inputs && p.inputs.imageTex)
