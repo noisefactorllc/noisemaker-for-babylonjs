@@ -1206,38 +1206,22 @@ export class BabylonBackend {
         }
         break
       case 'int':
-        if (arraySize > 0) {
-          effect.setIntArray(name, (Array.isArray(value) || ArrayBuffer.isView(value)) ? value : [value | 0])
-        } else {
-          effect.setInt(name, typeof value === 'boolean' ? (value ? 1 : 0) : (value | 0))
-        }
+        effect.setInt(name, typeof value === 'boolean' ? (value ? 1 : 0) : (value | 0))
         break
       case 'bool':
         effect.setBool(name, typeof value === 'boolean' ? value : !!value)
         break
       case 'vec2': {
-        if (arraySize > 0) {
-          effect.setArray2(name, value)
-          break
-        }
         const a = Array.isArray(value) ? value : [value, value]
         effect.setFloat2(name, a[0] ?? 0, a[1] ?? 0)
         break
       }
       case 'vec3': {
-        if (arraySize > 0) {
-          effect.setArray3(name, value)
-          break
-        }
         const a = Array.isArray(value) ? value : [value, value, value]
         effect.setFloat3(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0)
         break
       }
       case 'vec4': {
-        if (arraySize > 0) {
-          effect.setArray4(name, value)
-          break
-        }
         const a = Array.isArray(value) ? value : [value, value, value, value]
         effect.setFloat4(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 1)
         break
