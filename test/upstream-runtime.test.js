@@ -78,12 +78,9 @@ test('authored pass viewports and clear render like the reference on every textu
       const page = await browser.newPage()
       await page.goto(pathToFileURL(INDEX_HTML).href)
       await page.waitForFunction(() => window.nmReady === true)
-      // The foreground pass carries each authored viewport/clear; the background pass fills
-      // the target first, so cleared regions read transparent black and uncovered regions
-      // read the background. Reference = the vendored engine's WebGL2Backend.
       const cases = [
         { name: 'viewport-inset', viewport: { x: 2, y: 2, w: 4, h: 4 } },
-        // Omitted origins resolve to 0, not clamped to 1 (upstream a3d53a4d/96f336c6).
+        // Omitted x/y { w: 4, h: 4 } must resolve to (0, 0), not (1, 1).
         { name: 'viewport-omitted-origin', viewport: { w: 4, h: 4 } },
         { name: 'viewport-clear-right-half', viewport: { x: 0, y: 0, w: 4, h: 8 }, clear: true },
         { name: 'clear-whole-target', clear: true }
@@ -96,8 +93,7 @@ test('authored pass viewports and clear render like the reference on every textu
           assert.deepEqual(candidate, reference, JSON.stringify(options))
         }
       }
-      // Bottom-origin y: viewport y=0 addresses the bottom row of the presented (top-down
-      // flipped) image, so the inset box lands in the presented bottom-left quarter.
+      // Bottom-of-presented-image convention: authored y=0 addresses bottom row (py = SIZE - 1).
       const inset = await page.evaluate(o => window.nmRunStableBackend(o),
         { mode: 'single', viewport: { w: 4, h: 4 } })
       const insetCleared = await page.evaluate(o => window.nmRunStableBackend(o),
@@ -215,3 +211,30 @@ test('persistent and feedback pixels survive skipped producers without persistin
       }
     } finally { await browser.close() }
   })
+
+test('zero-count points passes still bind, viewport and clear like the reference', () => {
+  const backend = Object.create(BabylonBackend.prototype)
+  const calls = []
+  backend.gl = {
+    viewport: (...a) => calls.push(['viewport', ...a]),
+    clearColor: (...a) => calls.push(['clearColor', ...a]),
+    clear: mask => calls.push(['clear', mask]),
+    COLOR_BUFFER_BIT: 16384
+  }
+  backend.engine = {
+    bindFramebuffer: rt => calls.push(['bind', rt]),
+    unBindFramebuffer: rt => calls.push(['unbind', rt]),
+    wipeCaches: full => calls.push(['wipe', full])
+  }
+  backend.programs = new Map([['prog', {}]])
+  backend.textures = new Map([['t1', { rtw: 'rtw', width: 8, height: 8 }]])
+  const run = pass => { calls.length = 0; backend.executePass(pass, {}); return calls.map(c => c[0]) }
+
+  assert.deepEqual(run({ id: 'p0', program: 'prog', outputs: { color: 't1' }, drawMode: 'points', count: 0 }), [])
+  assert.deepEqual(run({ id: 'p1', program: 'prog', outputs: { color: 't1' }, drawMode: 'points', count: 0, clear: true }),
+    ['bind', 'clearColor', 'clear', 'unbind', 'wipe'])
+  // Omitted x/y { w: 4, h: 4 } must resolve to (0, 0), not (1, 1).
+  assert.deepEqual(run({ id: 'p2', program: 'prog', outputs: { color: 't1' }, drawMode: 'points', count: 0, viewport: { w: 4, h: 4 } }),
+    ['bind', 'viewport', 'unbind', 'wipe'])
+  assert.deepEqual(calls.find(c => c[0] === 'viewport').slice(1), [0, 0, 4, 4])
+})

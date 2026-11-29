@@ -877,9 +877,9 @@ export class BabylonBackend {
     this._bindState = state
     const viewport = this._resolvePassViewportBox(effectivePass)
     if (viewport || effectivePass.clear) {
-      // An authored pass viewport or clear:true renders through the raw-FBO path, whose
-      // bind order mirrors webgl2.js executePass: bind target -> viewport -> colour
-      // clear -> draw. EffectRenderer's own RTT bind would leave no slot for them.
+      // Set viewport: honor authored pass viewport (pipeline-resolved numbers
+      // take precedence over a raw spec) for both texture outputs and screen,
+      // falling back to target texture dimensions or the drawing buffer.
       this._renderToTextureTarget(outRec, prog, { viewport, clear: !!effectivePass.clear })
     } else if (outRec.mipmaps) {
       // A mipmapped output must not be rendered through EffectRenderer: the RTT unbind fires
@@ -913,12 +913,13 @@ export class BabylonBackend {
     } else {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
     }
-    // webgl2.js viewportTex precedence at the authored-viewport branch: an authored pass
-    // viewport wins; without one the target texture's full size applies.
+    // Set viewport: honor authored pass viewport (pipeline-resolved numbers
+    // take precedence over a raw spec) for both texture outputs and screen,
+    // falling back to target texture dimensions or the drawing buffer.
     gl.viewport(0, 0, outRec.width, outRec.height)
     if (opts.viewport) gl.viewport(opts.viewport.x, opts.viewport.y, opts.viewport.w, opts.viewport.h)
-    // webgl2.js executePass clear: bound colour attachments clear to transparent black
-    // when the pass asks for it, matching WebGPU's render-pass colour loadOp.
+    // Clear bound colour attachments to transparent black when requested,
+    // matching WebGPU's render-pass colour loadOp for both effect and scene passes.
     if (opts.clear) {
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
@@ -968,12 +969,13 @@ export class BabylonBackend {
       for (let i = 0; i < texes.length; i++) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, texes[i], 0); bufs.push(gl.COLOR_ATTACHMENT0 + i) }
       gl.drawBuffers(bufs)
     }
-    // webgl2.js viewport precedence at the authored-viewport branch: an authored pass
-    // viewport wins; without one the target texture dimensions apply (viewportTex fallback).
+    // Set viewport (honoring authored pass viewport when declared, else first
+    // output texture).
     const viewport = this._resolvePassViewportBox(pass)
     if (viewport) gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h)
     else gl.viewport(0, 0, viewportRec.width, viewportRec.height)
-    // webgl2.js executePass clear: colour attachments clear to transparent black when asked.
+    // Clear bound colour attachments to transparent black when requested,
+    // matching WebGPU's render-pass colour loadOp for both effect and scene passes.
     if (pass.clear) {
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
@@ -1007,15 +1009,23 @@ export class BabylonBackend {
     const outRec = this.textures.get(outputId)
     if (!outRec) { console.warn(`[BabylonBackend] points ${pass.id}: no output ${outputId}`); this._recordMissingRenderTarget('fbo', outputId, pass.id); return }
     const count = this._pointCount(pass, state)
-    if (!count) return
-    this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
-    // webgl2.js viewport/clear at the shared executePass branch: an authored pass viewport
-    // wins over the just-set full target size; clear:true wipes colour to transparent black.
     const viewport = this._resolvePassViewportBox(pass)
+    if (!count && !viewport && !pass.clear) return
+    this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
+    // Set viewport: honor authored pass viewport (pipeline-resolved numbers
+    // take precedence over a raw spec) for both texture outputs and screen,
+    // falling back to target texture dimensions or the drawing buffer.
     if (viewport) gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h)
+    // Clear bound colour attachments to transparent black when requested,
+    // matching WebGPU's render-pass colour loadOp for both effect and scene passes.
     if (pass.clear) {
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
+    }
+    if (!count) {
+      this.engine.unBindFramebuffer(outRec.rtw)
+      this.engine.wipeCaches(true) // resync Babylon's cached GL state after the raw clear
+      return
     }
     const effect = prog.wrapper.effect
     this.engine.enableEffect(prog.wrapper.drawWrapper)
@@ -1089,10 +1099,13 @@ export class BabylonBackend {
     if (!outRec) { console.warn(`[BabylonBackend] triangles ${pass.id}: no output ${outputId}`); this._recordMissingRenderTarget('fbo', outputId, pass.id); return }
     const count = this._triCount(pass, state)
     this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
-    // webgl2.js viewport/clear at the shared executePass branch: an authored pass viewport
-    // wins over the just-set full target size; clear:true wipes colour to transparent black.
+    // Set viewport: honor authored pass viewport (pipeline-resolved numbers
+    // take precedence over a raw spec) for both texture outputs and screen,
+    // falling back to target texture dimensions or the drawing buffer.
     const viewport = this._resolvePassViewportBox(pass)
     if (viewport) gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h)
+    // Clear bound colour attachments to transparent black when requested,
+    // matching WebGPU's render-pass colour loadOp for both effect and scene passes.
     if (pass.clear) {
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
