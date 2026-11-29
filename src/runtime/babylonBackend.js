@@ -786,9 +786,9 @@ export class BabylonBackend {
       this._bindInputs(this._bindPass, rec, wrapper.effect, this._bindState)
       this._bindUniforms(this._bindPass, rec, wrapper.effect, this._bindState)
       this._bindUniformBlocks(this._bindPass, rec, this._bindState)
-      // webgl2.js viewport precedence (viewportTex branch): a pass rendering into a texture
-      // target uses the TARGET's full size — an authored/resolved viewport is inert here.
-      // Babylon's EffectRenderer already sets the RT's full-size viewport; no raw override.
+      // webgl2.js viewport precedence: a pass rendering into a texture target uses the
+      // TARGET's full size unless the pass carries an authored viewport — a viewport or
+      // clear:true pass renders through _renderToTextureTarget, not this EffectRenderer path.
     })
 
     await this._whenReady(wrapper, cleaned, id)
@@ -875,7 +875,13 @@ export class BabylonBackend {
     this._setBlend(effectivePass.blend)
     this._bindPass = effectivePass
     this._bindState = state
-    if (outRec.mipmaps) {
+    const viewport = this._resolvePassViewportBox(effectivePass)
+    if (viewport || effectivePass.clear) {
+      // An authored pass viewport or clear:true renders through the raw-FBO path, whose
+      // bind order mirrors webgl2.js executePass: bind target -> viewport -> colour
+      // clear -> draw. EffectRenderer's own RTT bind would leave no slot for them.
+      this._renderToTextureTarget(outRec, prog, { viewport, clear: !!effectivePass.clear })
+    } else if (outRec.mipmaps) {
       // A mipmapped output must not be rendered through EffectRenderer: the RTT unbind fires
       // Babylon's auto-mipgen (gl.generateMipmap on the float chain — invalid/different from
       // the reference). Raw FBO + full-size viewport + Babylon-managed draw instead.
@@ -893,7 +899,7 @@ export class BabylonBackend {
   // unbind would trigger Babylon's generateMipmap auto-fill, which neither the reference
   // (NEAREST blit chain after the frame) nor this port uses. The full-size viewport is set
   // explicitly because no Babylon RTT binding runs (webgl2.js viewportTex precedence).
-  _renderToTextureTarget (outRec, prog) {
+  _renderToTextureTarget (outRec, prog, opts = {}) {
     if (!this._rawFbos) this._rawFbos = new Map()
     const gl = this.gl
     const glTex = this._glTexOf(outRec)
@@ -907,7 +913,16 @@ export class BabylonBackend {
     } else {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
     }
+    // webgl2.js viewportTex precedence at the authored-viewport branch: an authored pass
+    // viewport wins; without one the target texture's full size applies.
     gl.viewport(0, 0, outRec.width, outRec.height)
+    if (opts.viewport) gl.viewport(opts.viewport.x, opts.viewport.y, opts.viewport.w, opts.viewport.h)
+    // webgl2.js executePass clear: bound colour attachments clear to transparent black
+    // when the pass asks for it, matching WebGPU's render-pass colour loadOp.
+    if (opts.clear) {
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
     this._drawFullscreenInto(prog, this._bindPass, this._bindState)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     this.engine.wipeCaches(true)
@@ -953,10 +968,16 @@ export class BabylonBackend {
       for (let i = 0; i < texes.length; i++) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, texes[i], 0); bufs.push(gl.COLOR_ATTACHMENT0 + i) }
       gl.drawBuffers(bufs)
     }
-    // webgl2.js viewportTex precedence: texture targets render at the TARGET's full size;
-    // authored/resolved viewports are inert for texture passes (viewport overrides removed —
-    // they rendered the ca3d volume simulate pass inset and broke pixel parity).
-    gl.viewport(0, 0, viewportRec.width, viewportRec.height)
+    // webgl2.js viewport precedence at the authored-viewport branch: an authored pass
+    // viewport wins; without one the target texture dimensions apply (viewportTex fallback).
+    const viewport = this._resolvePassViewportBox(pass)
+    if (viewport) gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h)
+    else gl.viewport(0, 0, viewportRec.width, viewportRec.height)
+    // webgl2.js executePass clear: colour attachments clear to transparent black when asked.
+    if (pass.clear) {
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
     this._setBlend(pass.blend)
     this._drawFullscreenInto(prog, pass, state)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -988,6 +1009,14 @@ export class BabylonBackend {
     const count = this._pointCount(pass, state)
     if (!count) return
     this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
+    // webgl2.js viewport/clear at the shared executePass branch: an authored pass viewport
+    // wins over the just-set full target size; clear:true wipes colour to transparent black.
+    const viewport = this._resolvePassViewportBox(pass)
+    if (viewport) gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h)
+    if (pass.clear) {
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
     const effect = prog.wrapper.effect
     this.engine.enableEffect(prog.wrapper.drawWrapper)
     this._bindInputs(pass, prog, effect, state)
@@ -1060,6 +1089,14 @@ export class BabylonBackend {
     if (!outRec) { console.warn(`[BabylonBackend] triangles ${pass.id}: no output ${outputId}`); this._recordMissingRenderTarget('fbo', outputId, pass.id); return }
     const count = this._triCount(pass, state)
     this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
+    // webgl2.js viewport/clear at the shared executePass branch: an authored pass viewport
+    // wins over the just-set full target size; clear:true wipes colour to transparent black.
+    const viewport = this._resolvePassViewportBox(pass)
+    if (viewport) gl.viewport(viewport.x, viewport.y, viewport.w, viewport.h)
+    if (pass.clear) {
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
     this._ensureDepthBuffer(outRec) // attach a DEPTH_COMPONENT24 renderbuffer to the bound FBO
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true)
     gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW); gl.cullFace(gl.BACK)

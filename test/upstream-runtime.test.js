@@ -69,6 +69,58 @@ test('storage-only and explicit blend factors render like the reference on every
     } finally { await browser.close() }
   })
 
+test('authored pass viewports and clear render like the reference on every texture-output path',
+  { timeout: 60000 }, async () => {
+    await ensureBundle(false)
+    const browser = await chromium.launch({ headless: true,
+      args: ['--disable-gpu-sandbox', '--use-angle=metal'] })
+    try {
+      const page = await browser.newPage()
+      await page.goto(pathToFileURL(INDEX_HTML).href)
+      await page.waitForFunction(() => window.nmReady === true)
+      // The foreground pass carries each authored viewport/clear; the background pass fills
+      // the target first, so cleared regions read transparent black and uncovered regions
+      // read the background. Reference = the vendored engine's WebGL2Backend.
+      const cases = [
+        { name: 'viewport-inset', viewport: { x: 2, y: 2, w: 4, h: 4 } },
+        // Omitted origins resolve to 0, not clamped to 1 (upstream a3d53a4d/96f336c6).
+        { name: 'viewport-omitted-origin', viewport: { w: 4, h: 4 } },
+        { name: 'viewport-clear-right-half', viewport: { x: 0, y: 0, w: 4, h: 8 }, clear: true },
+        { name: 'clear-whole-target', clear: true }
+      ]
+      for (const mode of ['single', 'mip', 'mrt', 'storage']) {
+        for (const c of cases) {
+          const options = { mode, viewport: c.viewport, clear: c.clear }
+          const reference = await page.evaluate(o => window.nmRunStableBackend({ ...o, reference: true }), options)
+          const candidate = await page.evaluate(o => window.nmRunStableBackend(o), options)
+          assert.deepEqual(candidate, reference, JSON.stringify(options))
+        }
+      }
+      // Bottom-origin y: viewport y=0 addresses the bottom row of the presented (top-down
+      // flipped) image, so the inset box lands in the presented bottom-left quarter.
+      const inset = await page.evaluate(o => window.nmRunStableBackend(o),
+        { mode: 'single', viewport: { w: 4, h: 4 } })
+      const insetCleared = await page.evaluate(o => window.nmRunStableBackend(o),
+        { mode: 'single', viewport: { w: 4, h: 4 }, clear: true })
+      const fg = [128, 64, 32, 128]
+      const bg = [32, 64, 128, 191]
+      const near = (pixel, expected, label) => {
+        for (let i = 0; i < 4; i++) {
+          assert.ok(Math.abs(pixel[i] - expected[i]) <= 1, `${label}: ${JSON.stringify(pixel)}`)
+        }
+      }
+      for (let py = 0; py < 8; py++) {
+        for (const px of [0, 3, 4, 7]) {
+          const i = (py * 8 + px) * 4
+          const inBox = py >= 4 && px < 4
+          near(inset.pixels[0].slice(i, i + 4), inBox ? fg : bg, `inset (${px}, ${py})`)
+          near(insetCleared.pixels[0].slice(i, i + 4), inBox ? fg : [0, 0, 0, 0],
+            `inset-cleared (${px}, ${py})`)
+        }
+      }
+    } finally { await browser.close() }
+  })
+
 test('nonnumeric authored dimensions retain the declared numeric allocation defaults', async () => {
   const { Pipeline } = await bootEngine()
   const resolve = Pipeline.prototype.resolveDimension

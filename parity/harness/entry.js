@@ -703,7 +703,7 @@ window.nmRunVideoFrameUpload = async function () {
 window.nmCompileEffectGraph = compileGraph
 window.nmReady = true
 
-window.nmRunStableBackend = async function ({ reference = false, mode, blend }) {
+window.nmRunStableBackend = async function ({ reference = false, mode, blend, viewport, clear }) {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 8
   document.body.appendChild(canvas)
@@ -732,12 +732,14 @@ void main(){color=vec4(${value});${mode === 'mrt' ? 'other=color;' : ''}}`
       foreground: { source: shader('0.5,0.25,0.125,0.5') }
     }
   }
+  if (viewport !== undefined) graph.passes[1].viewport = viewport
+  if (clear !== undefined) graph.passes[1].clear = clear
   const pipeline = new Pipeline(graph, backend)
   try {
     await pipeline.init(8, 8)
     pipeline.render(0)
     const pixels = []
-    for (const id of Object.values(outputs)) pixels.push(Array.from((await backend.readPixels(id)).data.slice(0, 4)))
+    for (const id of Object.values(outputs)) pixels.push(Array.from((await backend.readPixels(id)).data))
     return { pixels, glError: gl.getError() }
   } finally {
     pipeline.dispose()
