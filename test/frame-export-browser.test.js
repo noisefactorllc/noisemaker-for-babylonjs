@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { ensurePlaywrightBrowsersPath } from './browser-launch.mjs'
-import { chromium } from 'playwright'
+import { chromium, firefox } from 'playwright'
 
 import { exportFatGraph } from '../tools/export-fat-graph.mjs'
 import { ensureBundle, INDEX_HTML, ROOT } from '../parity/render-candidate.mjs'
@@ -14,14 +14,26 @@ import { ensureBundle, INDEX_HTML, ROOT } from '../parity/render-candidate.mjs'
 // through a path that never signals GL fence syncs or fills pixel-pack buffers, so the
 // async frame-export queue stalls with no GL error; the SwiftShader GL path (the same
 // driver parity/render-batch.mjs uses for non-macOS sweeps) completes it.
-const LAUNCH_ARGS = process.platform === 'darwin'
+const CHROMIUM_LAUNCH_ARGS = process.platform === 'darwin'
   ? ['--disable-gpu-sandbox', '--use-angle=metal']
   : ['--disable-gpu-sandbox', '--enable-unsafe-swiftshader', '--use-gl=angle', '--use-angle=swiftshader']
+
+const BROWSER_NAME = (process.env.NM_BROWSER || 'chromium').toLowerCase()
+
+function launchBrowser () {
+  if (BROWSER_NAME === 'chromium') {
+    return chromium.launch({ headless: true, args: CHROMIUM_LAUNCH_ARGS })
+  }
+  if (BROWSER_NAME === 'firefox') {
+    return firefox.launch({ headless: true })
+  }
+  throw new RangeError(`Unsupported NM_BROWSER=${JSON.stringify(process.env.NM_BROWSER)}; expected "chromium" or "firefox"`)
+}
 
 test('Babylon frame export matches synchronous top-down pixels in a real WebGL2 context', async () => {
   await ensureBundle(false)
   const fat = await exportFatGraph(readFileSync(join(ROOT, 'parity/programs/noise.dsl'), 'utf8'))
-  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
+  const browser = await launchBrowser()
 
   try {
     const page = await browser.newPage()
@@ -47,7 +59,7 @@ test('Babylon frame export matches synchronous top-down pixels in a real WebGL2 
 
 test('Babylon readback expands odd-width single-channel textures to opaque top-down grayscale', async () => {
   await ensureBundle(false)
-  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
+  const browser = await launchBrowser()
   try {
     const page = await browser.newPage()
     await page.goto(pathToFileURL(INDEX_HTML).href)
@@ -62,7 +74,7 @@ test('Babylon readback expands odd-width single-channel textures to opaque top-d
 
 test('the browser compiler keeps the effect program grammar', async () => {
   await ensureBundle(false)
-  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
+  const browser = await launchBrowser()
   try {
     const page = await browser.newPage()
     await page.goto(pathToFileURL(INDEX_HTML).href)
@@ -80,7 +92,7 @@ test('the browser compiler keeps the effect program grammar', async () => {
 test('NoisemakerRenderer replaces lost GPU state and resumes rendering after context restoration', async () => {
   await ensureBundle(false)
   const fat = await exportFatGraph(readFileSync(join(ROOT, 'parity/programs/noise.dsl'), 'utf8'))
-  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
+  const browser = await launchBrowser()
 
   try {
     const page = await browser.newPage()
@@ -103,7 +115,7 @@ test('NoisemakerRenderer replaces lost GPU state and resumes rendering after con
 
 test('Babylon frame export applies alpha modes to odd-width RGBA8 pixels in real WebGL2', async () => {
   await ensureBundle(false)
-  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
+  const browser = await launchBrowser()
 
   try {
     const page = await browser.newPage()
@@ -134,7 +146,7 @@ test('Babylon frame export applies alpha modes to odd-width RGBA8 pixels in real
 
 test('BabylonBackend uploads borrowed VideoFrame and caller can close immediately', async () => {
   await ensureBundle(false)
-  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
+  const browser = await launchBrowser()
 
   try {
     const page = await browser.newPage()
