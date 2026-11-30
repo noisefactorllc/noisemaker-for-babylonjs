@@ -1509,6 +1509,12 @@ export class BabylonBackend {
       try { program.wrapper?.dispose?.() } catch { /* noop */ }
     }
     this.programs.clear()
+    if (this._retainedPrograms) {
+      for (const program of this._retainedPrograms) {
+        try { program.wrapper?.dispose?.() } catch { /* noop */ }
+      }
+      this._retainedPrograms = null
+    }
     try { this._copyWrapper?.dispose?.() } catch { /* noop */ }
     try { this._defaultTexture?.dispose?.() } catch { /* noop */ }
 

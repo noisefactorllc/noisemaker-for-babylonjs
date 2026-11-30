@@ -239,3 +239,31 @@ test('zero-count points passes still bind, viewport and clear like the reference
     ['bind', 'viewport', 'unbind', 'wipe'])
   assert.deepEqual(calls.find(c => c[0] === 'viewport').slice(1), [0, 0, 4, 4])
 })
+
+test('destroy disposes retained replacement programs with the mapped ones', () => {
+  // Mirrors upstream shaders/src/runtime/backends/webgl2.js destroy(): the
+  // pipeline holds replaced programs in backend._retainedPrograms while a
+  // candidate compile runs; destroy during that window must dispose them too.
+  const backend = Object.create(BabylonBackend.prototype)
+  const disposed = []
+  const wrapper = name => ({ dispose: () => disposed.push(name) })
+  backend.textures = new Map()
+  backend.destroyTexture = id => { backend.textures.delete(id) }
+  backend.uniformBuffers = new Map()
+  backend.programs = new Map([
+    ['prog', { wrapper: wrapper('mapped') }],
+    ['next', { wrapper: wrapper('candidate') }]
+  ])
+  backend._retainedPrograms = new Set([backend.programs.get('prog')])
+  backend._copyWrapper = { dispose: () => disposed.push('copyWrapper') }
+  backend._defaultTexture = { dispose: () => disposed.push('defaultTexture') }
+  backend.effectRenderer = { dispose: () => disposed.push('effectRenderer') }
+
+  backend.destroy({ abandonRawResources: true })
+
+  // The accepted program is both mapped and retained during replacement, so
+  // destroy disposes it twice: once per map entry, once per retained entry.
+  assert.deepEqual(disposed, ['mapped', 'candidate', 'mapped', 'copyWrapper', 'defaultTexture', 'effectRenderer'])
+  assert.equal(backend._retainedPrograms, null, 'destroy clears the retained set')
+  assert.equal(backend._destroyed, true)
+})
