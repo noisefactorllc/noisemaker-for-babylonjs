@@ -391,6 +391,7 @@ export class BabylonBackend {
       mipLevels,
       persistent: !!spec.persistent
     }
+    if (this.textures.has(id)) this.destroyTexture(id)
     this.textures.set(id, rec)
     // Initialize to transparent black (webgl2 clears new render FBOs).
     this._clearRtw(rtw, width, height)
