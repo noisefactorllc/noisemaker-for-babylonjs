@@ -776,18 +776,27 @@ export class BabylonBackend {
     // effects that carry a uniformLayout use plain uniforms in their WebGL2 GLSL (the layout is
     // WGSL/fallback metadata) → ACTIVE_UNIFORM_BLOCKS === 0 → the bind is a no-op for them.
     const rec = { wrapper, uniformTypes, samplerSet: new Set(samplerNames), hasCustomVertex, uniformLayout: spec.uniformLayout || null }
-    // Bind inputs + uniforms at draw time (onApply fires after enableEffect, before draw).
-    wrapper.onApplyObservable.add(() => {
-      if (!this._bindPass || this._bindPass.__copySrc) return
-      this._bindInputs(this._bindPass, rec, wrapper.effect, this._bindState)
-      this._bindUniforms(this._bindPass, rec, wrapper.effect, this._bindState)
-      this._bindUniformBlocks(this._bindPass, rec, this._bindState)
-      // webgl2.js viewport precedence (viewportTex branch): a pass rendering into a texture
-      // target uses the TARGET's full size — an authored/resolved viewport is inert here.
-      // Babylon's EffectRenderer already sets the RT's full-size viewport; no raw override.
-    })
+    try {
+      // Bind inputs + uniforms at draw time (onApply fires after enableEffect, before draw).
+      wrapper.onApplyObservable.add(() => {
+        if (!this._bindPass || this._bindPass.__copySrc) return
+        this._bindInputs(this._bindPass, rec, wrapper.effect, this._bindState)
+        this._bindUniforms(this._bindPass, rec, wrapper.effect, this._bindState)
+        this._bindUniformBlocks(this._bindPass, rec, this._bindState)
+        // webgl2.js viewport precedence (viewportTex branch): a pass rendering into a texture
+        // target uses the TARGET's full size — an authored/resolved viewport is inert here.
+        // Babylon's EffectRenderer already sets the RT's full-size viewport; no raw override.
+      })
 
-    await this._whenReady(wrapper, cleaned, id)
+      await this._whenReady(wrapper, cleaned, id)
+    } catch (error) {
+      try {
+        wrapper.dispose?.()
+      } catch {
+        // Preserve the original compilation or timeout error.
+      }
+      throw error
+    }
     this.programs.set(id, rec)
     return rec
   }

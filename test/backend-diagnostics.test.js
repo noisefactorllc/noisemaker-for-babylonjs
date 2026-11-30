@@ -11,6 +11,7 @@ import test from 'node:test'
 
 import { BabylonBackend, ShaderDiagnostic, parseGLSLInfoLog, DiagnosticCollector } from '../src/runtime/babylonBackend.js'
 import { Constants } from '@babylonjs/core/Engines/constants.js'
+import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
 
 test('parseGLSLInfoLog parses ERROR/WARNING lines and passes through prose', () => {
   const messages = parseGLSLInfoLog('ERROR: 0:12: bad thing\nWARNING: 0:3: dubious\nplain driver prose')
@@ -104,6 +105,58 @@ test('compile timeouts keep their plain Error (not a diagnostic union)', async (
     await assert.rejects(backend._whenReady(wrapper, 'src', 'probe_timeout'), /Shader compile timeout \(probe_timeout\)/)
   } finally {
     Date.now = originalNow
+  }
+})
+
+test('BabylonBackend.compileProgram disposes EffectWrapper when _whenReady rejects', async () => {
+  const engine = new NullEngine()
+  const backend = new BabylonBackend(engine)
+  try {
+    const compileDiag = new ShaderDiagnostic({
+      code: 'ERR_SHADER_COMPILE',
+      backend: 'babylon',
+      stage: 'compile',
+      program: 'probe_rejected',
+      detail: 'ERROR: 0:1: syntax error',
+      messages: parseGLSLInfoLog('ERROR: 0:1: syntax error'),
+      source: 'void main() {}'
+    })
+    let compileDisposed = 0
+    backend._whenReady = async (wrapper) => {
+      const origDispose = wrapper.dispose.bind(wrapper)
+      wrapper.dispose = () => {
+        compileDisposed++
+        return origDispose()
+      }
+      throw compileDiag
+    }
+
+    await assert.rejects(
+      backend.compileProgram('probe_rejected', { glsl: 'void main() {}' }),
+      (err) => err === compileDiag
+    )
+    assert.equal(compileDisposed, 1, 'rejected compileProgram must dispose the created EffectWrapper')
+    assert.equal(backend.programs.has('probe_rejected'), false, 'rejected program must not remain in backend.programs')
+
+    const timeoutErr = new Error('Shader compile timeout (probe_timeout_leak)')
+    let timeoutDisposed = 0
+    backend._whenReady = async (wrapper) => {
+      wrapper.dispose = () => {
+        timeoutDisposed++
+        throw new Error('secondary dispose failure')
+      }
+      throw timeoutErr
+    }
+
+    await assert.rejects(
+      backend.compileProgram('probe_timeout_leak', { glsl: 'void main() {}' }),
+      (err) => err === timeoutErr
+    )
+    assert.equal(timeoutDisposed, 1, 'timeout rejection must attempt EffectWrapper disposal without masking original error')
+    assert.equal(backend.programs.has('probe_timeout_leak'), false)
+  } finally {
+    backend.destroy()
+    engine.dispose()
   }
 })
 
