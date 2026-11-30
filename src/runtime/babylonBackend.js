@@ -408,6 +408,9 @@ export class BabylonBackend {
     if (!glTex) throw new Error('BabylonBackend.createTexture: mip chain allocation could not resolve the internal GL texture')
     // The sized internal format Babylon itself used for level 0 — same helper, same args.
     const internalFormat = this.engine._getRGBABufferInternalSizedFormat(fmt.type, fmt.format)
+    const glFormat = typeof this.engine._getInternalFormat === 'function' && fmt.format != null
+      ? this.engine._getInternalFormat(fmt.format)
+      : (fmt.format === Constants.TEXTUREFORMAT_R ? gl.RED : gl.RGBA)
     // Babylon texture-type enum → GL type enum (the texImage2D chain speaks raw GL).
     const glType = this.engine._getWebGLTextureType(fmt.type)
     const readBinding = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)
@@ -415,7 +418,7 @@ export class BabylonBackend {
     try {
       gl.bindTexture(gl.TEXTURE_2D, glTex)
       for (let level = 1; level < mipLevels; level++) {
-        gl.texImage2D(gl.TEXTURE_2D, level, internalFormat, mipLevelSize(width, level), mipLevelSize(height, level), 0, gl.RGBA, glType, null)
+        gl.texImage2D(gl.TEXTURE_2D, level, internalFormat, mipLevelSize(width, level), mipLevelSize(height, level), 0, glFormat, glType, null)
       }
       internal.generateMipMaps = true
       // mag NEAREST + min LINEAR_MIPMAP_LINEAR (=TEXTURE_NEAREST_LINEAR_MIPLINEAR); the
