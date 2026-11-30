@@ -650,9 +650,17 @@ export class BabylonBackend {
     return { width, height }
   }
 
-  destroyTexture (id) {
+  destroyTexture (id, { abandonRawResources = false } = {}) {
     const rec = this.textures.get(id)
     if (!rec) return
+    const glTex = this._glTexOf(rec)
+    if (glTex && this._rawFbos?.has(glTex)) {
+      const fbo = this._rawFbos.get(glTex)
+      this._rawFbos.delete(glTex)
+      if (!abandonRawResources) {
+        try { this.gl?.deleteFramebuffer?.(fbo) } catch { /* noop */ }
+      }
+    }
     try { rec.thin?.dispose?.() } catch { /* noop */ }
     try { rec.rtw?.dispose?.() } catch { /* noop */ }
     try { rec.internal?.dispose?.() } catch { /* noop */ }
@@ -1457,7 +1465,7 @@ export class BabylonBackend {
     const { skipTextures = false, abandonRawResources = false } = options
 
     if (!skipTextures) {
-      for (const id of [...this.textures.keys()]) this.destroyTexture(id)
+      for (const id of [...this.textures.keys()]) this.destroyTexture(id, { abandonRawResources })
     }
     this.textures.clear()
 
@@ -1471,20 +1479,19 @@ export class BabylonBackend {
     if (!abandonRawResources) {
       for (const buf of this.uniformBuffers.values()) { try { this.gl.deleteBuffer(buf) } catch { /* noop */ } }
       for (const fbo of this._rawFbos?.values?.() || []) { try { this.gl.deleteFramebuffer(fbo) } catch { /* noop */ } }
-      this._rawFbos = new Map()
       for (const fbo of this._mrtFbos?.values?.() || []) { try { this.gl.deleteFramebuffer(fbo) } catch { /* noop */ } }
       for (const rb of this._depthRBs?.values?.() || []) { try { this.gl.deleteRenderbuffer(rb) } catch { /* noop */ } }
       try { if (this._emptyVAO) this.gl.deleteVertexArray(this._emptyVAO) } catch { /* noop */ }
       for (const fbo of [this._mipReadFbo, this._mipDrawFbo]) {
         if (fbo) { try { this.gl.deleteFramebuffer(fbo) } catch { /* noop */ } }
       }
-      this._mipReadFbo = null
-      this._mipDrawFbo = null
-    this._rawFbos = new Map() // glTex → raw FBO for mipmapped-target pass rendering
     }
     this.uniformBuffers.clear()
+    this._rawFbos?.clear?.()
     this._mrtFbos?.clear?.()
     this._depthRBs?.clear?.()
+    this._mipReadFbo = null
+    this._mipDrawFbo = null
     this._emptyVAO = null
     this._copyWrapper = null
     this._defaultTexture = null

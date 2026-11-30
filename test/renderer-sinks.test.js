@@ -778,7 +778,6 @@ test('BabylonFrameExportAdapter.destroySlot finishes deleting remaining resource
   assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'))
 })
 
-
 test('NoisemakerRenderer.renderCubemap does not allocate or retain a cube texture when disposed during await', async () => {
   let resolveFaces
   const facesPromise = new Promise(resolve => { resolveFaces = resolve })
@@ -834,4 +833,24 @@ test('NoisemakerRenderer.renderCubemap does not allocate a cube texture when con
   assert.equal(createdCubes, 0)
   assert.equal(renderer.cubeInternalTexture, null)
   renderer.dispose()
+})
+
+test('BabylonBackend.destroy({ abandonRawResources: true }) clears _rawFbos without deleting raw framebuffers', () => {
+  const { gl, backend } = makeBackend()
+  backend._destroyed = false
+  backend.programs = new Map()
+  backend.uniformBuffers = new Map()
+  backend._mrtFbos = new Map()
+  backend._depthRBs = new Map()
+  const activeGlTex = backend._glTexOf(backend.textures.get('source'))
+  const orphanGlTex = { kind: 'orphan-texture' }
+  backend._rawFbos = new Map([
+    [activeGlTex, { kind: 'fbo-active' }],
+    [orphanGlTex, { kind: 'fbo-orphan' }]
+  ])
+
+  backend.destroy({ abandonRawResources: true })
+
+  assert.equal(backend._rawFbos.size, 0)
+  assert.equal(gl.calls.filter(call => call[0] === 'deleteFramebuffer').length, 0)
 })

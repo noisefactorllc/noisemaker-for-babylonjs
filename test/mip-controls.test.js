@@ -372,3 +372,42 @@ test('_allocateMipChain passes gl.RED for single-channel formats and gl.RGBA for
     }
   }
 })
+
+test('destroyTexture deletes and evicts cached _rawFbos entries across repeated resize cycles', () => {
+  let fbosCreated = 0
+  let fbosDeleted = 0
+  const gl = {
+    FRAMEBUFFER: 0x8d40,
+    COLOR_ATTACHMENT0: 0x8ce0,
+    TEXTURE_2D: 0x0de1,
+    createFramebuffer: () => ({ id: ++fbosCreated }),
+    deleteFramebuffer: () => { fbosDeleted++ },
+    bindFramebuffer: () => {},
+    framebufferTexture2D: () => {},
+    viewport: () => {}
+  }
+  const backend = Object.create(BabylonBackend.prototype)
+  backend.gl = gl
+  backend.engine = { wipeCaches: () => {} }
+  backend.textures = new Map()
+  backend._rawFbos = new Map()
+  backend._drawFullscreenInto = () => {}
+
+  for (let i = 0; i < 5; i++) {
+    const glTex = { id: i + 1 }
+    const rec = {
+      internal: { _hardwareTexture: { underlyingResource: glTex }, dispose: () => {} },
+      thin: { dispose: () => {} },
+      rtw: { dispose: () => {} },
+      width: 64 + i,
+      height: 64 + i
+    }
+    backend.textures.set('__nm_output', rec)
+    backend._renderToTextureTarget(rec, () => {})
+    assert.equal(backend._rawFbos.size, 1)
+    backend.destroyTexture('__nm_output')
+    assert.equal(backend._rawFbos.size, 0, `cycle ${i}: destroyTexture must evict _rawFbos entry`)
+  }
+  assert.equal(fbosCreated, 5)
+  assert.equal(fbosDeleted, 5)
+})
