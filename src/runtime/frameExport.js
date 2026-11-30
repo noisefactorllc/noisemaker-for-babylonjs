@@ -32,6 +32,7 @@ export class FrameExportQueue {
     }
     this._configured = false
     this._closed = false
+    this._generation = 0
     this.stats = { accepted: 0, dropped: 0, completed: 0, failed: 0 }
   }
 
@@ -42,6 +43,7 @@ export class FrameExportQueue {
 
   configure (descriptor) {
     if (this._closed) return
+    this._generation++
 
     const destroyError = this._destroySlots()
     this._configured = false
@@ -96,8 +98,10 @@ export class FrameExportQueue {
 
   poll () {
     if (!this._configured || this._closed) return
+    const generation = this._generation
 
     for (let i = 0; i < this._slots.length; i++) {
+      if (this._generation !== generation || !this._configured || this._closed) return
       const record = this._slots[i]
       if (!record.pending) continue
 
@@ -124,10 +128,11 @@ export class FrameExportQueue {
       }
 
       this._release(record)
+      this.stats.completed++
       try {
         onFrame(frame, timestamp, context)
-        this.stats.completed++
       } catch (error) {
+        this.stats.completed--
         this.stats.failed++
         this._report(error)
       }
@@ -137,6 +142,7 @@ export class FrameExportQueue {
   close (options = {}) {
     if (this._closed) return
 
+    this._generation++
     this._closed = true
     this._configured = false
     let destroyError

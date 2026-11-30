@@ -158,6 +158,73 @@ test('FrameExportQueue reconfiguration drops only pending accepted frames before
   assert.equal(queue.enqueue('replacement', 30, () => {}), true)
 })
 
+test('FrameExportQueue stops a poll when onFrame reconfigures and enqueues ready frames', () => {
+  const adapter = new FakeAdapter()
+  const queue = new FrameExportQueue(adapter, { slots: 2 })
+  const delivered = []
+  let completedInsideCallback
+  queue.configure({ width: 4, height: 4 })
+  queue.enqueue('old-a', 1, () => {
+    completedInsideCallback = queue.stats.completed
+    queue.configure({ width: 8, height: 8 })
+    queue.enqueue('new-a', 3, frame => delivered.push(frame))
+    queue.enqueue('new-b', 4, frame => delivered.push(frame))
+    adapter.complete(2, 'new-frame-a')
+    adapter.complete(3, 'new-frame-b')
+  })
+  queue.enqueue('old-b', 2, () => assert.fail('reconfiguration delivered an old frame'))
+  adapter.complete(0, 'old-frame-a')
+  adapter.complete(1, 'old-frame-b')
+
+  queue.poll()
+  assert.equal(completedInsideCallback, 1)
+  assert.deepEqual(delivered, [])
+  assert.deepEqual(queue.stats, { accepted: 4, dropped: 1, completed: 1, failed: 0 })
+
+  queue.poll()
+  assert.deepEqual(delivered, ['new-frame-a', 'new-frame-b'])
+  assert.deepEqual(queue.stats, { accepted: 4, dropped: 1, completed: 3, failed: 0 })
+})
+
+test('FrameExportQueue stops a poll immediately when onFrame closes the queue', () => {
+  const adapter = new FakeAdapter()
+  const queue = new FrameExportQueue(adapter, { slots: 2 })
+  let completedInsideCallback
+  queue.configure({ width: 4, height: 4 })
+  queue.enqueue('first', 1, () => {
+    completedInsideCallback = queue.stats.completed
+    queue.close()
+    Object.defineProperty(queue._slots, 1, {
+      get () { assert.fail('poll read another slot after close') }
+    })
+  })
+  queue.enqueue('second', 2, () => assert.fail('closed queue delivered a frame'))
+  adapter.complete(0, 'first-frame')
+  adapter.complete(1, 'second-frame')
+
+  queue.poll()
+  assert.equal(completedInsideCallback, 1)
+  assert.deepEqual(queue.stats, { accepted: 2, dropped: 1, completed: 1, failed: 0 })
+})
+
+test('FrameExportQueue moves a callback failure from completed to failed', () => {
+  const adapter = new FakeAdapter()
+  const errors = []
+  const queue = new FrameExportQueue(adapter, { slots: 2, onError: error => errors.push(error.message) })
+  let completedInsideCallback
+  queue.configure({ width: 4, height: 4 })
+  queue.enqueue('first', 1, () => {
+    completedInsideCallback = queue.stats.completed
+    throw new Error('callback failed')
+  })
+  adapter.complete(0, 'first-frame')
+
+  queue.poll()
+  assert.equal(completedInsideCallback, 1)
+  assert.deepEqual(errors, ['callback failed'])
+  assert.deepEqual(queue.stats, { accepted: 1, dropped: 0, completed: 0, failed: 1 })
+})
+
 test('FrameExportQueue close destroys every slot once and backendLost abandons GPU state', () => {
   const adapter = new FakeAdapter()
   const queue = new FrameExportQueue(adapter, { slots: 2 })
