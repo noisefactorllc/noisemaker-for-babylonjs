@@ -43,6 +43,7 @@ export class NoisemakerRenderer {
     this._isContextLost = false
     this._disposed = false
     this._lifecycleGeneration = 0
+    this._resizeGeneration = 0
     this._lastBackendInvalidationGeneration = -1
     this._invalidatedBackends = new Set()
     this._onContextLost = options.onContextLost || null
@@ -60,14 +61,13 @@ export class NoisemakerRenderer {
     if (this._disposed) throw new Error('NoisemakerRenderer is disposed')
     if (fatGraph._isScene || fatGraph.sceneIR) throw new Error('Babylon.js requires an effect graph.')
     const generation = this._advanceLifecycle()
-    this._fatGraph = fatGraph
-    this._loadOptions = { ...opts }
-    return this._loadGraph(fatGraph, opts, generation)
+    return this._loadGraph(fatGraph, { ...opts }, generation)
   }
 
   /** @private Build a fresh backend/pipeline without exposing a partially initialized result. */
   async _loadGraph (fatGraph, opts = {}, generation = this._lifecycleGeneration) {
     const size = opts.size || this.size
+    const resizeGeneration = this._resizeGeneration
     let effectiveSize = size
     const backend = new BabylonBackend(this.engine)
     const graph = reconstructGraph(fatGraph)
@@ -83,7 +83,9 @@ export class NoisemakerRenderer {
         this._disposeStalePipeline(pipeline, generation)
         return null
       }
-      effectiveSize = this._loadOptions.size || this.size
+      if (this._resizeGeneration !== resizeGeneration) {
+        effectiveSize = this.size
+      }
       if (effectiveSize !== size) pipeline.resize?.(effectiveSize, effectiveSize)
       backend.createTexture(this._outId, {
         width: effectiveSize, height: effectiveSize, format: 'rgba16f', usage: ['render', 'sample']
@@ -101,6 +103,10 @@ export class NoisemakerRenderer {
 
     const previousPipeline = this.pipeline
     this.size = effectiveSize
+    this._fatGraph = fatGraph
+    this._loadOptions = this._resizeGeneration !== resizeGeneration
+      ? { ...opts, size: effectiveSize }
+      : { ...opts }
     this.backend = backend
     this.graph = graph
     this.pipeline = pipeline
@@ -257,6 +263,7 @@ export class NoisemakerRenderer {
 
   /** Resize the render + output to a new square size. */
   resize (size) {
+    this._resizeGeneration++
     this.size = size
     this._loadOptions = { ...this._loadOptions, size }
     this.pipeline?.resize?.(size, size)

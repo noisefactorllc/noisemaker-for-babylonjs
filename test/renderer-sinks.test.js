@@ -854,3 +854,68 @@ test('BabylonBackend.destroy({ abandonRawResources: true }) clears _rawFbos with
   assert.equal(backend._rawFbos.size, 0)
   assert.equal(gl.calls.filter(call => call[0] === 'deleteFramebuffer').length, 0)
 })
+
+test('NoisemakerRenderer.loadGraph preserves _fatGraph and _loadOptions on failure so context-loss recovery rebuilds active graph', async () => {
+  const lost = new FakeObservable()
+  const restored = new FakeObservable()
+  const engine = new NullEngine()
+  engine.onContextLostObservable = lost
+  engine.onContextRestoredObservable = restored
+
+  const goodGraph = { id: 'good', textures: {} }
+  const badGraph = { id: 'bad', textures: {} }
+  const events = []
+  const errors = []
+  let finishRestore
+  const restoredPromise = new Promise(resolve => { finishRestore = resolve })
+
+  class FailingOnBadPipeline {
+    constructor (graph, backend, opts) {
+      this.graph = graph
+      this.backend = backend
+      this.opts = opts
+    }
+    async init (width, height) {
+      this.width = width
+      this.height = height
+      if (this.graph.id === 'bad') throw new Error('bad graph init failed')
+    }
+    dispose (options = {}) {
+      if (!options.backendLost) this.backend?.destroy?.()
+      this.backend = null
+    }
+  }
+
+  const renderer = new NoisemakerRenderer(engine, {
+    Pipeline: FailingOnBadPipeline,
+    onContextLost: () => events.push('lost'),
+    onContextRestored: () => { events.push('restored'); finishRestore() },
+    onError: (err) => errors.push(err)
+  })
+
+  try {
+    await renderer.loadGraph(goodGraph, { size: 64 })
+    const activePipeline = renderer.pipeline
+
+    await assert.rejects(
+      () => renderer.loadGraph(badGraph, { size: 128 }),
+      /bad graph init failed/
+    )
+    assert.equal(renderer.pipeline, activePipeline)
+    assert.equal(renderer._fatGraph, goodGraph)
+    assert.deepEqual(renderer._loadOptions, { size: 64 })
+
+    lost.notify()
+    restored.notify()
+    await restoredPromise
+
+    assert.ok(renderer.pipeline !== null)
+    assert.equal(renderer.pipeline.graph.id, 'good')
+    assert.equal(renderer.pipeline.width, 64)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(events, ['lost', 'restored'])
+  } finally {
+    renderer.dispose()
+    engine.dispose()
+  }
+})
