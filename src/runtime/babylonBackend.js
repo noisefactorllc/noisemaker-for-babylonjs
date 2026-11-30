@@ -1505,12 +1505,17 @@ export class BabylonBackend {
     }
     this.textures.clear()
 
+    const disposedPrograms = new Set()
     for (const program of this.programs.values()) {
+      if (disposedPrograms.has(program)) continue
+      disposedPrograms.add(program)
       try { program.wrapper?.dispose?.() } catch { /* noop */ }
     }
     this.programs.clear()
     if (this._retainedPrograms) {
       for (const program of this._retainedPrograms) {
+        if (disposedPrograms.has(program)) continue
+        disposedPrograms.add(program)
         try { program.wrapper?.dispose?.() } catch { /* noop */ }
       }
       this._retainedPrograms = null

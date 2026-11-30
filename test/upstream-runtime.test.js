@@ -261,9 +261,9 @@ test('destroy disposes retained replacement programs with the mapped ones', () =
 
   backend.destroy({ abandonRawResources: true })
 
-  // The accepted program is both mapped and retained during replacement, so
-  // destroy disposes it twice: once per map entry, once per retained entry.
-  assert.deepEqual(disposed, ['mapped', 'candidate', 'mapped', 'copyWrapper', 'defaultTexture', 'effectRenderer'])
+  // The accepted program is both mapped and retained during replacement;
+  // destroy disposes each wrapper once, not twice.
+  assert.deepEqual(disposed, ['mapped', 'candidate', 'copyWrapper', 'defaultTexture', 'effectRenderer'])
   assert.equal(backend._retainedPrograms, null, 'destroy clears the retained set')
   assert.equal(backend._destroyed, true)
 })
