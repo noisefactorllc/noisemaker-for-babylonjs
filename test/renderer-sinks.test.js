@@ -777,3 +777,61 @@ test('BabylonFrameExportAdapter.destroySlot finishes deleting remaining resource
   assert.equal(lastSlot.texture, null)
   assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'))
 })
+
+
+test('NoisemakerRenderer.renderCubemap does not allocate or retain a cube texture when disposed during await', async () => {
+  let resolveFaces
+  const facesPromise = new Promise(resolve => { resolveFaces = resolve })
+  let createdCubes = 0
+  const engine = {
+    createRawCubeTexture () {
+      createdCubes++
+      return { id: createdCubes, dispose () {} }
+    }
+  }
+  const renderer = new NoisemakerRenderer(engine, {})
+  renderer.pipeline = {
+    renderCubemap: () => facesPromise,
+    dispose () {}
+  }
+
+  const pending = renderer.renderCubemap({ size: 4 })
+  renderer.dispose()
+  resolveFaces(Array.from({ length: 6 }, () => ({ width: 4, height: 4, data: new Uint8Array(64) })))
+  const result = await pending
+
+  assert.equal(result, null)
+  assert.equal(createdCubes, 0)
+  assert.equal(renderer.cubeInternalTexture, null)
+})
+
+test('NoisemakerRenderer.renderCubemap does not allocate a cube texture when context is lost during await', async () => {
+  let resolveFaces
+  const facesPromise = new Promise(resolve => { resolveFaces = resolve })
+  let createdCubes = 0
+  const lost = new FakeObservable()
+  const restored = new FakeObservable()
+  const engine = {
+    onContextLostObservable: lost,
+    onContextRestoredObservable: restored,
+    createRawCubeTexture () {
+      createdCubes++
+      return { id: createdCubes, dispose () {} }
+    }
+  }
+  const renderer = new NoisemakerRenderer(engine, {})
+  renderer.pipeline = {
+    renderCubemap: () => facesPromise,
+    dispose () {}
+  }
+
+  const pending = renderer.renderCubemap({ size: 4 })
+  lost.notify()
+  resolveFaces(Array.from({ length: 6 }, () => ({ width: 4, height: 4, data: new Uint8Array(64) })))
+  const result = await pending
+
+  assert.equal(result, null)
+  assert.equal(createdCubes, 0)
+  assert.equal(renderer.cubeInternalTexture, null)
+  renderer.dispose()
+})

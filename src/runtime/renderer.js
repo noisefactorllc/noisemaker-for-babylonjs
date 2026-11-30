@@ -282,11 +282,14 @@ export class NoisemakerRenderer {
    *   faces in GL order (+X,-X,+Y,-Y,+Z,-Z), RGBA8 top-down; cubeTexture wraps them on the GPU.
    */
   async renderCubemap (opts = {}) {
+    if (this._disposed || this._isContextLost) return null
     if (!this.pipeline?.renderCubemap) throw new Error('NoisemakerRenderer.renderCubemap: the injected Pipeline has no renderCubemap() (update the reference engine).')
+    const generation = this._lifecycleGeneration
     const size = opts.size || this.size
     const outputSurface = opts.outputSurface || this.graph?.renderSurface || 'o0'
     const time = opts.time ?? this._time
     const faces = await this.pipeline.renderCubemap({ size, outputSurface, time })
+    if (!this._isLifecycleCurrent(generation) || this._isContextLost || this._disposed) return null
     // Babylon's cube face order is +X,-X,+Y,-Y,+Z,-Z — identical to the reference, so the 6 buffers
     // drop straight in. invertY:false (readPixels already delivered top-down image rows).
     const data = faces.map(f => (f.data instanceof Uint8Array ? f.data : Uint8Array.from(f.data)))
