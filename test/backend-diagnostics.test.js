@@ -160,6 +160,125 @@ test('BabylonBackend.compileProgram disposes EffectWrapper when _whenReady rejec
   }
 })
 
+test('BabylonBackend.compileProgram releases replaced program resources only on success and releaseProgram deletes UBO buffers', async () => {
+  const engine = new NullEngine()
+  const backend = new BabylonBackend(engine)
+  const deletedBuffers = []
+  let contextLost = false
+  let nextBufferId = 0
+  backend.gl = {
+    UNIFORM_BUFFER: 0x8a11,
+    DYNAMIC_DRAW: 0x88e8,
+    CURRENT_PROGRAM: 0x8b8d,
+    ACTIVE_UNIFORM_BLOCKS: 0x8a36,
+    UNIFORM_BLOCK_DATA_SIZE: 0x8a40,
+    isContextLost: () => contextLost,
+    getParameter: () => ({ tag: 'gl-prog' }),
+    getProgramParameter: () => 1,
+    getActiveUniformBlockName: () => 'Params',
+    getActiveUniformBlockParameter: () => 16,
+    createBuffer: () => ({ id: ++nextBufferId }),
+    bindBuffer: () => {},
+    bufferData: () => {},
+    uniformBlockBinding: () => {},
+    deleteBuffer: (buf) => deletedBuffers.push(buf)
+  }
+  try {
+    let failCompile = false
+    backend._whenReady = async () => {
+      if (failCompile) {
+        throw new ShaderDiagnostic({
+          code: 'ERR_SHADER_COMPILE',
+          backend: 'babylon',
+          stage: 'compile',
+          program: 'shared_id',
+          detail: 'compile failed',
+          messages: [],
+          source: 'void main() {}'
+        })
+      }
+    }
+
+    const first = await backend.compileProgram('shared_id', { glsl: 'void main() {}' })
+    let firstDisposed = 0
+    const origFirstDispose = first.wrapper.dispose.bind(first.wrapper)
+    first.wrapper.dispose = () => {
+      firstDisposed++
+      return origFirstDispose()
+    }
+    first.uniformBlocks = backend._extractUniformBlocks([{ name: 'u0', slot: 0, components: 1 }])
+    const firstBuf = first.uniformBlocks[0].buffer
+    assert.equal(backend.uniformBuffers.size, 1)
+
+    // 1. Failed recompile must preserve the prior program and its UBO buffer.
+    failCompile = true
+    await assert.rejects(
+      backend.compileProgram('shared_id', { glsl: 'void main() {}' }),
+      (err) => err instanceof ShaderDiagnostic && err.code === 'ERR_SHADER_COMPILE'
+    )
+    assert.equal(backend.programs.get('shared_id'), first)
+    assert.equal(firstDisposed, 0, 'failed recompile must not dispose existing wrapper')
+    assert.equal(deletedBuffers.length, 0, 'failed recompile must not delete existing UBO buffer')
+    assert.equal(backend.uniformBuffers.size, 1)
+
+    // 2. Successful overwrite must release the prior wrapper and UBO buffer.
+    failCompile = false
+    const second = await backend.compileProgram('shared_id', { glsl: 'void main() {}' })
+    assert.notEqual(second, first)
+    assert.equal(backend.programs.get('shared_id'), second)
+    assert.equal(firstDisposed, 1, 'successful overwrite must dispose replaced wrapper')
+    assert.deepEqual(deletedBuffers, [firstBuf], 'successful overwrite must delete replaced UBO buffer')
+    assert.equal(backend.uniformBuffers.size, 0, 'successful overwrite must remove replaced UBO buffer from map')
+
+    // 3. Interleaved UBO allocations + releaseProgram must not collide keys or double-delete.
+    const progA = await backend.compileProgram('prog_a', { glsl: 'void main() {}' })
+    const progB = await backend.compileProgram('prog_b', { glsl: 'void main() {}' })
+    progA.uniformBlocks = backend._extractUniformBlocks([{ name: 'u0', slot: 0, components: 1 }])
+    progB.uniformBlocks = backend._extractUniformBlocks([{ name: 'u0', slot: 0, components: 1 }])
+    const bufA = progA.uniformBlocks[0].buffer
+    const bufB = progB.uniformBlocks[0].buffer
+    assert.equal(backend.uniformBuffers.size, 2)
+
+    let progADisposed = 0
+    const origADispose = progA.wrapper.dispose.bind(progA.wrapper)
+    progA.wrapper.dispose = () => {
+      progADisposed++
+      return origADispose()
+    }
+    backend.releaseProgram(progA)
+    assert.equal(progADisposed, 1)
+    assert.deepEqual(deletedBuffers, [firstBuf, bufA])
+    assert.equal(backend.uniformBuffers.size, 1)
+
+    // Repeated releaseProgram must not double-delete bufA.
+    backend.releaseProgram(progA)
+    assert.deepEqual(deletedBuffers, [firstBuf, bufA])
+
+    // Allocating another UBO after release must not overwrite bufB's map key.
+    const progC = await backend.compileProgram('prog_c', { glsl: 'void main() {}' })
+    progC.uniformBlocks = backend._extractUniformBlocks([{ name: 'u0', slot: 0, components: 1 }])
+    const bufC = progC.uniformBlocks[0].buffer
+    assert.equal(backend.uniformBuffers.size, 2)
+    assert.ok([...backend.uniformBuffers.values()].includes(bufB))
+    assert.ok([...backend.uniformBuffers.values()].includes(bufC))
+
+    // Context-lost releaseProgram must skip gl.deleteBuffer while removing tracking.
+    contextLost = true
+    backend.releaseProgram(progC)
+    assert.deepEqual(deletedBuffers, [firstBuf, bufA])
+    assert.equal(backend.uniformBuffers.size, 1)
+    contextLost = false
+
+    // Final destroy deletes only the still-live bufB, never double-deleting bufA or bufC.
+    backend.destroy()
+    assert.deepEqual(deletedBuffers, [firstBuf, bufA, bufB])
+    assert.equal(backend.uniformBuffers.size, 0)
+  } finally {
+    backend.destroy()
+    engine.dispose()
+  }
+})
+
 // ---------------------------------------------------------------------------
 // Recorded (non-throwing) diagnostics for the historically-silent unknown-format
 // rgba8 fallback and the missing-render-target warnings, plus the Pipeline-side

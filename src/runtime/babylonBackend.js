@@ -731,7 +731,33 @@ export class BabylonBackend {
    * @param {object} program - An entry of this.programs
    */
   releaseProgram (program) {
-    if (program?.wrapper) program.wrapper.dispose?.()
+    if (!program) return
+    if (program.wrapper) {
+      try { program.wrapper.dispose?.() } catch { /* noop */ }
+    }
+    const blocks = program.uniformBlocks
+    if (Array.isArray(blocks) && blocks.length) {
+      const canDelete = Boolean(this.gl && !this.gl.isContextLost?.() && typeof this.gl.deleteBuffer === 'function')
+      const seen = new Set()
+      for (const block of blocks) {
+        const buffer = block?.buffer
+        if (!buffer || seen.has(buffer)) continue
+        seen.add(buffer)
+        if (canDelete) {
+          try { this.gl.deleteBuffer(buffer) } catch { /* noop */ }
+        }
+        if (this.uniformBuffers) {
+          if (block.bufferKey !== undefined && this.uniformBuffers.get(block.bufferKey) === buffer) {
+            this.uniformBuffers.delete(block.bufferKey)
+          } else {
+            for (const [key, value] of this.uniformBuffers.entries()) {
+              if (value === buffer) this.uniformBuffers.delete(key)
+            }
+          }
+        }
+      }
+      program.uniformBlocks = []
+    }
   }
 
   async compileProgram (id, spec) {
@@ -809,7 +835,11 @@ export class BabylonBackend {
       }
       throw error
     }
+    const previous = this.programs.get(id)
     this.programs.set(id, rec)
+    if (previous && previous !== rec) {
+      this.releaseProgram(previous)
+    }
     return rec
   }
 
@@ -1297,8 +1327,10 @@ export class BabylonBackend {
       gl.bufferData(gl.UNIFORM_BUFFER, size, gl.DYNAMIC_DRAW)
       gl.bindBuffer(gl.UNIFORM_BUFFER, null)
       gl.uniformBlockBinding(program, i, bindingPoint)
-      this.uniformBuffers.set(`${name}#${this.uniformBuffers.size}`, buffer)
-      blocks.push({ name, index: i, bindingPoint, buffer, size, layoutArray })
+      this._nextUniformBufferId = (this._nextUniformBufferId || 0) + 1
+      const bufferKey = `${name}#${this._nextUniformBufferId}`
+      this.uniformBuffers.set(bufferKey, buffer)
+      blocks.push({ name, index: i, bindingPoint, buffer, bufferKey, size, layoutArray })
     }
     return blocks
   }
