@@ -725,3 +725,55 @@ test('a repeated WebGPU device-loss notification is handled once', async () => {
   ])
   engine.dispose()
 })
+
+test('BabylonFrameExportAdapter.createSlot cleans up GPU resources and _slotCount when wipeCaches throws', () => {
+  const { gl, backend } = makeBackend()
+  const resetErr = new Error('wipeCaches failed')
+  backend.engine = {
+    wipeCaches () {
+      gl._call('wipeCaches')
+      throw resetErr
+    }
+  }
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  assert.throws(() => queue.configure(DESCRIPTOR), (err) => err === resetErr)
+
+  const count = (name) => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('deleteTexture'), count('createTexture'))
+  assert.equal(count('deleteFramebuffer'), count('createFramebuffer'))
+  assert.equal(count('deleteBuffer'), count('createBuffer'))
+  assert.equal(count('deleteProgram'), count('createProgram'))
+  assert.equal(queue.adapter._slotCount, 0)
+  assert.equal(queue.adapter._program, null)
+})
+
+test('BabylonFrameExportAdapter.destroySlot finishes deleting remaining resources and program when deleteBuffer throws', () => {
+  const { gl, backend } = makeBackend()
+  const deleteErr = new Error('deleteBuffer failed')
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  queue.configure(DESCRIPTOR)
+  const firstSlot = queue._slots[0].adapterSlot
+  const lastSlot = queue._slots[1].adapterSlot
+  queue.adapter.destroySlot(firstSlot)
+
+  const origDeleteBuffer = gl.deleteBuffer.bind(gl)
+  gl.deleteBuffer = (...args) => {
+    origDeleteBuffer(...args)
+    throw deleteErr
+  }
+
+  assert.throws(() => queue.adapter.destroySlot(lastSlot), (err) => err === deleteErr)
+
+  const count = (name) => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('deleteBuffer'), 2)
+  assert.equal(count('deleteFramebuffer'), 2)
+  assert.equal(count('deleteTexture'), 2)
+  assert.equal(count('deleteProgram'), 1)
+  assert.equal(queue.adapter._slotCount, 0)
+  assert.equal(queue.adapter._program, null)
+  assert.equal(lastSlot.registered, false)
+  assert.equal(lastSlot.pbo, null)
+  assert.equal(lastSlot.framebuffer, null)
+  assert.equal(lastSlot.texture, null)
+  assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'))
+})

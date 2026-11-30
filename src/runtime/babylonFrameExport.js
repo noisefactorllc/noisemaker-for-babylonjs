@@ -136,15 +136,29 @@ export class BabylonFrameExportAdapter {
       gl.bindBuffer(gl.PIXEL_PACK_BUFFER, slot.pbo)
       gl.bufferData(gl.PIXEL_PACK_BUFFER, byteLength, gl.STREAM_READ)
 
+      this._resetState()
       slot.registered = true
       this._slotCount++
       return slot
     } catch (error) {
-      this._destroyResources(slot)
-      if (this._slotCount === 0) this._destroyProgram()
+      try {
+        this._destroyResources(slot)
+      } catch {
+        // Preserve the original slot creation error.
+      }
+      if (this._slotCount === 0) {
+        try {
+          this._destroyProgram()
+        } catch {
+          // Preserve the original slot creation error.
+        }
+      }
+      try {
+        this._resetState()
+      } catch {
+        // Preserve the original slot creation error.
+      }
       throw error
-    } finally {
-      this._resetState()
     }
   }
 
@@ -248,13 +262,29 @@ export class BabylonFrameExportAdapter {
   destroySlot (slot) {
     if (!slot || slot.destroyed) return
     slot.destroyed = true
-    this._destroyResources(slot)
+    let firstError = null
+    try {
+      this._destroyResources(slot)
+    } catch (error) {
+      firstError = error
+    }
     if (slot.registered) {
       slot.registered = false
       this._slotCount--
     }
-    if (this._slotCount === 0) this._destroyProgram()
-    this.backend.engine?.wipeCaches?.(true)
+    if (this._slotCount === 0) {
+      try {
+        this._destroyProgram()
+      } catch (error) {
+        if (!firstError) firstError = error
+      }
+    }
+    try {
+      this.backend.engine?.wipeCaches?.(true)
+    } catch (error) {
+      if (!firstError) firstError = error
+    }
+    if (firstError) throw firstError
   }
 
   _assertUsableSlot (slot) {
@@ -321,26 +351,40 @@ export class BabylonFrameExportAdapter {
   }
 
   _deleteFence (slot) {
-    if (slot.fence) {
-      this.gl.deleteSync(slot.fence)
-      slot.fence = null
-    }
+    const fence = slot.fence
+    slot.fence = null
     slot.ready = false
+    if (fence) {
+      this.gl.deleteSync(fence)
+    }
   }
 
   _destroyResources (slot) {
-    this._deleteFence(slot)
-    deleteIfPresent(this.gl, 'deleteBuffer', slot.pbo)
-    deleteIfPresent(this.gl, 'deleteFramebuffer', slot.framebuffer)
-    deleteIfPresent(this.gl, 'deleteTexture', slot.texture)
+    let firstError = null
+    const run = (fn) => {
+      try {
+        fn()
+      } catch (error) {
+        if (!firstError) firstError = error
+      }
+    }
+    const pbo = slot.pbo
+    const framebuffer = slot.framebuffer
+    const texture = slot.texture
     slot.pbo = null
     slot.framebuffer = null
     slot.texture = null
+    run(() => this._deleteFence(slot))
+    run(() => deleteIfPresent(this.gl, 'deleteBuffer', pbo))
+    run(() => deleteIfPresent(this.gl, 'deleteFramebuffer', framebuffer))
+    run(() => deleteIfPresent(this.gl, 'deleteTexture', texture))
+    if (firstError) throw firstError
   }
 
   _destroyProgram () {
-    if (!this._program) return
-    this.gl.deleteProgram(this._program.handle)
+    const program = this._program
+    if (!program) return
     this._program = null
+    this.gl.deleteProgram(program.handle)
   }
 }
