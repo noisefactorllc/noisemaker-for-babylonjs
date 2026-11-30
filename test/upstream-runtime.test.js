@@ -212,7 +212,6 @@ test('persistent and feedback pixels survive skipped producers without persistin
     } finally { await browser.close() }
   })
 
-
 test('zero-count points passes still bind, viewport and clear like the reference', () => {
   const backend = Object.create(BabylonBackend.prototype)
   const calls = []
