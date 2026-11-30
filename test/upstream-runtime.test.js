@@ -263,6 +263,29 @@ test('compileProgram releases the program it overwrites on the same id', { timeo
   } finally { await browser.close() }
 })
 
+// GAP-096 UBO release contract: releaseProgram() also deletes the released
+// program's uniform-block buffers (webgl2.js releaseProgram deletes each
+// block.buffer), so a same-id recompile of a UBO-bearing program leaves no
+// extra live buffer; retention keeps the buffer. Drives the real
+// BabylonBackend in the parity-harness page with a live-buffer counter.
+test('compileProgram overwrite releases the UBO buffers of the released program', { timeout: 60000 }, async () => {
+  await ensureBundle(false)
+  const browser = await chromium.launch({ headless: true, args: ['--disable-gpu'] })
+  try {
+    const page = await browser.newPage()
+    await page.goto(pathToFileURL(INDEX_HTML).href)
+    await page.waitForFunction(() => window.nmReady === true)
+    const out = await page.evaluate(() => window.nmRunUboOverwrite())
+    assert.ok(out.overwrite.hadBuffer, 'the first program carries a uniform-block buffer')
+    assert.ok(out.overwrite.bufferNulled, 'releaseProgram nulls the released block buffer')
+    assert.equal(out.overwrite.releasedDelta, -1, 'the overwrite deletes exactly the released block buffer')
+    assert.ok(out.overwrite.noLeak, 'after recompile and redraw the live buffer count is back to baseline')
+    assert.ok(out.retained.bufferKept, 'a retained program keeps its uniform-block buffer')
+    assert.equal(out.retained.noReleaseDelta, 0, 'a retained recompile deletes nothing')
+    assert.ok(out.retained.heldThird, 'the newest program stays mapped')
+  } finally { await browser.close() }
+})
+
 test('destroy disposes retained replacement programs with the mapped ones', () => {
   // Mirrors upstream shaders/src/runtime/backends/webgl2.js destroy(): the
   // pipeline holds replaced programs in backend._retainedPrograms while a

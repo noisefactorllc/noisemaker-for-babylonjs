@@ -748,6 +748,66 @@ window.nmRunCompileOverwrite = async function () {
   }
 }
 
+// GAP-096 UBO release probe: releaseProgram() must delete the released
+// program's uniform-block buffers (webgl2.js releaseProgram deletes each
+// block.buffer). Compile a UBO-bearing program, draw once so
+// _extractUniformBlocks mints its block buffer, then recompile the same id:
+// the live buffer count must return to its pre-recompile value and the
+// released program's block must be nulled. Retention keeps the buffer.
+window.nmRunUboOverwrite = async function () {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 8
+  document.body.appendChild(canvas)
+  const engine = new Engine(canvas, false, {
+    preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: false, stencil: false, antialias: false
+  }, false)
+  const backend = new BabylonBackend(engine)
+  const spec = color => ({
+    source: `#version 300 es\nprecision highp float;\nlayout(std140) uniform ProbeBlock { vec4 data[4]; };\nout vec4 color;\nvoid main(){ color = vec4(data[0].x + ${color}, 0.0, 0.0, 1.0); }`,
+    uniformLayout: [{ name: 'width', slot: 0, components: ['x'] }]
+  })
+  try {
+    await backend.init()
+    // Count live buffers through the raw context: Babylon shares this gl object,
+    // so the counter sees every buffer created or deleted during the run.
+    const gl = backend.gl
+    const live = new Set()
+    const origCreate = gl.createBuffer.bind(gl)
+    const origDelete = gl.deleteBuffer.bind(gl)
+    gl.createBuffer = () => { const b = origCreate(); live.add(b); return b }
+    gl.deleteBuffer = b => { live.delete(b); origDelete(b) }
+    backend.createTexture('uboOut', { width: 8, height: 8, usage: ['render', 'sample'] })
+    const first = await backend.compileProgram('uboProbe', spec('0.25'))
+    const draw = () => backend.executePass({ id: 'p', program: 'uboProbe', outputs: { color: 'uboOut' } })
+    draw()
+    const blockBefore = first.uniformBlocks?.[0]?.buffer ?? null
+    const liveBefore = live.size
+    const second = await backend.compileProgram('uboProbe', spec('0.5'))
+    const releasedDelta = live.size - liveBefore
+    draw() // the replacement program extracts its own block buffer on first draw
+    const overwrite = {
+      hadBuffer: blockBefore !== null,
+      bufferNulled: first.uniformBlocks[0]?.buffer === null,
+      releasedDelta,
+      noLeak: live.size === liveBefore
+    }
+    const liveWithSecond = live.size
+    backend._retainedPrograms = new Set([second])
+    const third = await backend.compileProgram('uboProbe', spec('0.75'))
+    const retained = {
+      bufferKept: second.uniformBlocks[0]?.buffer !== null,
+      noReleaseDelta: live.size - liveWithSecond,
+      heldThird: backend.programs.get('uboProbe') === third
+    }
+    backend._retainedPrograms = null
+    return { overwrite, retained }
+  } finally {
+    backend.destroy()
+    engine.dispose()
+    canvas.remove()
+  }
+}
+
 window.nmReady = true
 
 window.nmRunStableBackend = async function ({ reference = false, mode, blend, viewport, clear }) {

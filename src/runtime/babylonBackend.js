@@ -723,6 +723,19 @@ export class BabylonBackend {
    */
   releaseProgram (program) {
     if (program?.wrapper) program.wrapper.dispose?.()
+    // Mirrors webgl2.js releaseProgram: a released program's UBO buffers die with it
+    // (and leave this.uniformBuffers, so destroy() never deletes them twice).
+    const gl = this.gl
+    if (gl && Array.isArray(program?.uniformBlocks)) {
+      for (const block of program.uniformBlocks) {
+        if (!block?.buffer) continue
+        gl.deleteBuffer(block.buffer)
+        for (const [key, buf] of this.uniformBuffers) {
+          if (buf === block.buffer) { this.uniformBuffers.delete(key); break }
+        }
+        block.buffer = null
+      }
+    }
   }
 
   async compileProgram (id, spec) {
