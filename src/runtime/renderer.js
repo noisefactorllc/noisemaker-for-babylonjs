@@ -40,6 +40,7 @@ export class NoisemakerRenderer {
     this._time = 0
     this._fatGraph = null
     this._loadOptions = {}
+    this._pendingInitialLoad = null
     this._isContextLost = false
     this._disposed = false
     this._lifecycleGeneration = 0
@@ -61,7 +62,11 @@ export class NoisemakerRenderer {
     if (this._disposed) throw new Error('NoisemakerRenderer is disposed')
     if (fatGraph._isScene || fatGraph.sceneIR) throw new Error('Babylon.js requires an effect graph.')
     const generation = this._advanceLifecycle()
-    return this._loadGraph(fatGraph, { ...opts }, generation)
+    const loadOptions = { ...opts }
+    this._pendingInitialLoad = this._fatGraph
+      ? null
+      : { fatGraph, opts: loadOptions, resizeGeneration: this._resizeGeneration }
+    return this._loadGraph(fatGraph, loadOptions, generation)
   }
 
   /** @private Build a fresh backend/pipeline without exposing a partially initialized result. */
@@ -93,6 +98,7 @@ export class NoisemakerRenderer {
     } catch (error) {
       this._disposeStalePipeline(pipeline, generation)
       if (!this._isLifecycleCurrent(generation) || this._isContextLost || this._disposed) return null
+      this._pendingInitialLoad = null
       throw error
     }
 
@@ -107,6 +113,7 @@ export class NoisemakerRenderer {
     this._loadOptions = this._resizeGeneration !== resizeGeneration
       ? { ...opts, size: effectiveSize }
       : { ...opts }
+    this._pendingInitialLoad = null
     this.backend = backend
     this.graph = graph
     this.pipeline = pipeline
@@ -179,8 +186,16 @@ export class NoisemakerRenderer {
     this._destroyInvalidatedBackends()
     this._isContextLost = false
 
-    if (this._fatGraph) {
-      const restored = await this._loadGraph(this._fatGraph, this._loadOptions, generation)
+    const recoveryGraph = this._fatGraph || this._pendingInitialLoad?.fatGraph || null
+    const recoveryOptions = this._fatGraph
+      ? this._loadOptions
+      : (this._pendingInitialLoad
+          ? (this._resizeGeneration !== this._pendingInitialLoad.resizeGeneration
+              ? { ...this._pendingInitialLoad.opts, size: this.size }
+              : { ...this._pendingInitialLoad.opts })
+          : this._loadOptions)
+    if (recoveryGraph) {
+      const restored = await this._loadGraph(recoveryGraph, recoveryOptions, generation)
       if (!restored || !this._isLifecycleCurrent(generation)) return
     }
     try { this._onContextRestored?.() } catch (error) { this._reportError(error) }
@@ -335,6 +350,7 @@ export class NoisemakerRenderer {
     this._destroyInvalidatedBackends()
     this.graph = null
     this._fatGraph = null
+    this._pendingInitialLoad = null
     this._outputTexture = null
     this._cubeInternal = null
   }

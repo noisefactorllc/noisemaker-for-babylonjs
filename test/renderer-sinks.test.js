@@ -919,3 +919,65 @@ test('NoisemakerRenderer.loadGraph preserves _fatGraph and _loadOptions on failu
     engine.dispose()
   }
 })
+
+test('NoisemakerRenderer restores an interrupted initial loadGraph on context restoration', async () => {
+  const lost = new FakeObservable()
+  const restored = new FakeObservable()
+  const engine = new NullEngine()
+  engine.onContextLostObservable = lost
+  engine.onContextRestoredObservable = restored
+
+  const firstGraph = { id: 'first', textures: {} }
+  const errors = []
+  let releaseFirstInit
+  const firstInitGate = new Promise(resolve => { releaseFirstInit = resolve })
+  let initCalls = 0
+  let finishRestore
+  const restoredPromise = new Promise(resolve => { finishRestore = resolve })
+
+  class DeferredFirstPipeline {
+    constructor (graph, backend, opts) {
+      this.graph = graph
+      this.backend = backend
+      this.opts = opts
+    }
+    async init (width, height) {
+      this.width = width
+      this.height = height
+      initCalls++
+      if (initCalls === 1) await firstInitGate
+    }
+    dispose (options = {}) {
+      if (!options.backendLost) this.backend?.destroy?.()
+      this.backend = null
+    }
+  }
+
+  const renderer = new NoisemakerRenderer(engine, {
+    Pipeline: DeferredFirstPipeline,
+    onContextRestored: () => finishRestore(),
+    onError: (err) => errors.push(err)
+  })
+
+  try {
+    const initialLoad = renderer.loadGraph(firstGraph, { size: 64 })
+    lost.notify()
+    restored.notify()
+    await restoredPromise
+
+    assert.ok(renderer.pipeline !== null)
+    assert.equal(renderer.pipeline.graph.id, 'first')
+    assert.equal(renderer._fatGraph, firstGraph)
+    assert.equal(initCalls, 2)
+    assert.deepEqual(errors, [])
+
+    releaseFirstInit()
+    const initialResult = await initialLoad
+    assert.equal(initialResult, null)
+    assert.ok(renderer.pipeline !== null)
+    assert.equal(renderer.pipeline.graph.id, 'first')
+  } finally {
+    renderer.dispose()
+    engine.dispose()
+  }
+})
