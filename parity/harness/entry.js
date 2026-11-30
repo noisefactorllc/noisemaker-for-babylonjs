@@ -701,6 +701,53 @@ window.nmRunVideoFrameUpload = async function () {
 }
 
 window.nmCompileEffectGraph = compileGraph
+// GAP-096 overwrite-release probe: compileProgram() releases the record it
+// overwrites on the same id, unless backend._retainedPrograms holds it (the
+// pipeline arms that set while a candidate compile runs). Replaces a real
+// program twice, then arms retention and proves the held program survives.
+window.nmRunCompileOverwrite = async function () {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 8
+  document.body.appendChild(canvas)
+  const engine = new Engine(canvas, false, {
+    preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: false, stencil: false, antialias: false
+  }, false)
+  const backend = new BabylonBackend(engine)
+  const released = []
+  const releaseProgram = backend.releaseProgram.bind(backend)
+  backend.releaseProgram = program => { released.push(program); return releaseProgram(program) }
+  const spec = color => ({
+    source: `#version 300 es\nprecision highp float;\nout vec4 color;\nvoid main(){color=vec4(${color});}`
+  })
+  try {
+    await backend.init()
+    const first = await backend.compileProgram('probe', spec('0.25,0.5,0.75,1.0'))
+    const second = await backend.compileProgram('probe', spec('0.75,0.5,0.25,1.0'))
+    const third = await backend.compileProgram('probe', spec('0.1,0.2,0.3,1.0'))
+    const overwrite = {
+      releasedCount: released.length,
+      releasedFirst: released[0] === first,
+      releasedSecond: released[1] === second,
+      heldThird: backend.programs.get('probe') === third
+    }
+    // The pipeline holds the current program during replacement; a same-id
+    // recompile must not release it.
+    backend._retainedPrograms = new Set([third])
+    const fourth = await backend.compileProgram('probe', spec('0.4,0.4,0.4,1.0'))
+    const retained = {
+      releasedCount: released.length,
+      heldFourth: backend.programs.get('probe') === fourth,
+      thirdNotReleased: released[1] === second
+    }
+    backend._retainedPrograms = null
+    return { overwrite, retained }
+  } finally {
+    backend.destroy()
+    engine.dispose()
+    canvas.remove()
+  }
+}
+
 window.nmReady = true
 
 window.nmRunStableBackend = async function ({ reference = false, mode, blend, viewport, clear }) {

@@ -240,6 +240,29 @@ test('zero-count points passes still bind, viewport and clear like the reference
   assert.deepEqual(calls.find(c => c[0] === 'viewport').slice(1), [0, 0, 4, 4])
 })
 
+// GAP-096 overwrite-release contract: backend.compileProgram() releases the
+// program it overwrites on the same id, unless the pipeline holds it in
+// backend._retainedPrograms (the window a candidate compile runs inside).
+// Mirrors upstream shaders/src/runtime/backends/webgl2.js compileProgram();
+// drives the real BabylonBackend in the parity-harness page.
+test('compileProgram releases the program it overwrites on the same id', { timeout: 60000 }, async () => {
+  await ensureBundle(false)
+  const browser = await chromium.launch({ headless: true, args: ['--disable-gpu'] })
+  try {
+    const page = await browser.newPage()
+    await page.goto(pathToFileURL(INDEX_HTML).href)
+    await page.waitForFunction(() => window.nmReady === true)
+    const out = await page.evaluate(() => window.nmRunCompileOverwrite())
+    assert.equal(out.overwrite.releasedCount, 2, 'the two overwritten programs are released')
+    assert.ok(out.overwrite.releasedFirst, 'the first program is released on overwrite')
+    assert.ok(out.overwrite.releasedSecond, 'the second program is released on overwrite')
+    assert.ok(out.overwrite.heldThird, 'the newest program stays mapped')
+    assert.equal(out.retained.releasedCount, 2, 'a retained program is not released on overwrite')
+    assert.ok(out.retained.heldFourth, 'the recompiled program replaces the retained one')
+    assert.ok(out.retained.thirdNotReleased, 'the retained program survived the recompile')
+  } finally { await browser.close() }
+})
+
 test('destroy disposes retained replacement programs with the mapped ones', () => {
   // Mirrors upstream shaders/src/runtime/backends/webgl2.js destroy(): the
   // pipeline holds replaced programs in backend._retainedPrograms while a

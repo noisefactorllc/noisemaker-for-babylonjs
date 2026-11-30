@@ -792,7 +792,13 @@ export class BabylonBackend {
     })
 
     await this._whenReady(wrapper, cleaned, id)
+    // GAP-096: compileProgram releases the record it overwrites on the same
+    // id, unless the pipeline holds it in _retainedPrograms during replacement.
+    const previous = this.programs.get(id)
     this.programs.set(id, rec)
+    if (previous && previous !== rec && !this._retainedPrograms?.has(previous)) {
+      this.releaseProgram(previous)
+    }
     return rec
   }
 
