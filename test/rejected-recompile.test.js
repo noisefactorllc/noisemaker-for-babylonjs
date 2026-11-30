@@ -134,12 +134,13 @@ test('a later valid compile succeeds after a rejection', async () => {
 
   const later = compileGraph(LATER, { width: SIZE, height: SIZE })
   assert.ok(later, 'the later program compiles')
+  const releasesBefore = backend.released.length
   await pipeline.compilePrograms(later)
   assert.ok(pipeline.graph === graph, 'compiling a candidate never swaps the graph')
   assert.deepEqual([...backend.programs.keys()].sort(), ['blit', 'node_0_solid'],
     'the later program replaces the accepted programs by id')
-  assert.ok(!backend.released.some((program) => acceptedHandles.has(program)),
-    'the later compile releases nothing that was still accepted')
+  assert.deepEqual(new Set(backend.released.slice(releasesBefore)), acceptedHandles,
+    'the later compile releases exactly the replaced accepted programs')
 })
 
 test('compilePrograms keeps compiling the current graph by default', async () => {
