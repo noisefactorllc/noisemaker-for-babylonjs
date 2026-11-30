@@ -78,13 +78,6 @@
 // frame's proportions on a frame that is not square. The heightGrid guard's `to` now holds
 // that published text and application stays a guarded no-op at this pin (the square-frame
 // output is unchanged; the WGSL twin is out of scope — this port has no WebGPU backend).
-// The 1.5.31 engine (build 3d798150, upstream 3d798150) pins renderLandscape3d's
-// orthographic voxel ray setup to exact binary32 bitcast constants with pinned arithmetic
-// and correctly rounded division, so edge-grazing DDA rays evaluate identically across
-// shader compilers and GPU backends. The landscape guard's `to` now holds that published
-// text (byte-identical to upstream's landscape.glsl at 3d798150) and application stays a
-// guarded no-op at this pin; at 1.5.30 and older the guard patches from the pre-3d798150
-// edge-tie GLSL (the WGSL twin is out of scope — this port has no WebGPU backend).
 // Recognized older shader sources are patched before registration by vendor/engine.mjs.
 //
 // Tile sync d0727f90/6cb1a3c3: full-image sampling and zoom tap bounds in
