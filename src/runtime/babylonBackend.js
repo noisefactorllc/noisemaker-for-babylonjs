@@ -1010,7 +1010,6 @@ export class BabylonBackend {
     if (!outRec) { console.warn(`[BabylonBackend] points ${pass.id}: no output ${outputId}`); this._recordMissingRenderTarget('fbo', outputId, pass.id); return }
     const count = this._pointCount(pass, state)
     const viewport = this._resolvePassViewportBox(pass)
-    if (!count && !viewport && !pass.clear) return
     this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
     // Set viewport: honor authored pass viewport (pipeline-resolved numbers
     // take precedence over a raw spec) for both texture outputs and screen,

@@ -212,6 +212,7 @@ test('persistent and feedback pixels survive skipped producers without persistin
     } finally { await browser.close() }
   })
 
+
 test('zero-count points passes still bind, viewport and clear like the reference', () => {
   const backend = Object.create(BabylonBackend.prototype)
   const calls = []
@@ -230,7 +231,8 @@ test('zero-count points passes still bind, viewport and clear like the reference
   backend.textures = new Map([['t1', { rtw: 'rtw', width: 8, height: 8 }]])
   const run = pass => { calls.length = 0; backend.executePass(pass, {}); return calls.map(c => c[0]) }
 
-  assert.deepEqual(run({ id: 'p0', program: 'prog', outputs: { color: 't1' }, drawMode: 'points', count: 0 }), [])
+  assert.deepEqual(run({ id: 'p0', program: 'prog', outputs: { color: 't1' }, drawMode: 'points', count: 0 }),
+    ['bind', 'unbind', 'wipe'])
   assert.deepEqual(run({ id: 'p1', program: 'prog', outputs: { color: 't1' }, drawMode: 'points', count: 0, clear: true }),
     ['bind', 'clearColor', 'clear', 'unbind', 'wipe'])
   // Omitted x/y { w: 4, h: 4 } must resolve to (0, 0), not (1, 1).
