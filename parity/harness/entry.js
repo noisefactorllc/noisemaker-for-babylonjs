@@ -676,6 +676,15 @@ window.nmRunVideoFrameUpload = async function () {
       timestamp: 2000,
       rotation: 90
     })
+    // The backend sizes the upload from the frame's own display metadata.
+    // A browser without VideoFrame rotation support reports the coded size
+    // with no rotation, so record the frame as the browser actually created
+    // it and let the test derive the expected upload from that metadata.
+    const rotDisplay = {
+      width: rotFrame.displayWidth,
+      height: rotFrame.displayHeight,
+      rotation: rotFrame.rotation ?? null
+    }
     const rotDims = backend.updateTextureFromSource('cam_rot', rotFrame)
     rotFrame.close()
 
@@ -691,7 +700,10 @@ window.nmRunVideoFrameUpload = async function () {
       rejectedWidth: rejectedDims.width,
       rejectedHeight: rejectedDims.height,
       rotWidth: rotDims.width,
-      rotHeight: rotDims.height
+      rotHeight: rotDims.height,
+      rotDisplayWidth: rotDisplay.width,
+      rotDisplayHeight: rotDisplay.height,
+      rotRotation: rotDisplay.rotation
     }
   } finally {
     try { backend.destroy() } catch { /* noop */ }
