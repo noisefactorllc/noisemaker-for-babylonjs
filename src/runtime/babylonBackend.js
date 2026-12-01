@@ -260,9 +260,17 @@ export class BabylonBackend {
     // Raw WebGL2 context for the GPGPU paths (MRT FBOs + points/billboards draws) that don't
     // map onto Babylon's high-level draw API. Babylon still owns resource creation + shader
     // compile; these are the same operations webgl2.js does, on the same context.
-    this.gl = this.engine._gl
-    this._detectCapabilities()
-    this._emptyVAO = this.gl.createVertexArray() // no attributes — points draws use gl_VertexID
+    // A WebGPU engine has no raw GL context: the backend drives it through Babylon's engine
+    // abstractions only. The fullscreen-pass path (createRenderTargetTexture, EffectWrapper
+    // compiles, EffectRenderer draws, engine readback) is engine-agnostic; the raw-GL paths
+    // fail fast with a clear diagnostic when a WebGPU engine reaches them.
+    this.gl = this.engine._gl || null
+    if (this.gl) {
+      this._detectCapabilities()
+      this._emptyVAO = this.gl.createVertexArray() // no attributes — points draws use gl_VertexID
+    } else {
+      this._detectWebGPUCapabilities()
+    }
     this._mrtFbos = new Map() // cacheKey -> WebGLFramebuffer
     // 1x1 transparent-black default (matches webgl2 defaultTexture for unbound/none inputs).
     const internal = this.engine.createRawTexture(
@@ -283,6 +291,24 @@ export class BabylonBackend {
     this.capabilities.maxDrawBuffers = gl.getParameter(gl.MAX_DRAW_BUFFERS)
     this.capabilities.maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE)
     this.capabilities.maxColorBytesPerSample = this._probeColorBytesPerSample()
+  }
+
+  // WebGPU capability discovery: the adapter limits carry the same three numbers the GL
+  // probe measures (draw-buffer count, max texture size, per-sample colour bytes).
+  _detectWebGPUCapabilities () {
+    this._isWebGPU = true
+    // A WebGPU host must supply the port's GLSL→WGSL compiler instances up front.
+    // With no explicit options Babylon loads its glslang/twgsl WASM from the Babylon
+    // CDN — a third-party load, which this port never performs. Fail fast instead.
+    const opts = this.engine._glslangOptions ?? this.engine._options?.glslangOptions
+    if (!opts || (!opts.glslang && !(opts.jsPath && opts.wasmPath))) {
+      throw new Error('BabylonBackend: a WebGPU engine must be created with same-origin glslangOptions and twgslOptions (the Babylon CDN default is not loaded)')
+    }
+    const limits = this.engine._device?.limits
+    if (!limits) throw new Error('BabylonBackend: engine has neither a raw WebGL2 context nor a WebGPU device')
+    this.capabilities.maxDrawBuffers = limits.maxColorAttachments
+    this.capabilities.maxTextureSize = limits.maxTextureDimension2D
+    this.capabilities.maxColorBytesPerSample = limits.maxColorAttachmentBytesPerSample
   }
 
   _probeColorBytesPerSample () {
@@ -380,7 +406,10 @@ export class BabylonBackend {
     const internal = rtw.texture
     internal.wrapU = Constants.TEXTURE_CLAMP_ADDRESSMODE
     internal.wrapV = Constants.TEXTURE_CLAMP_ADDRESSMODE
-    if (mipLevels > 1) this._allocateMipChain(internal, width, height, fmt, mipLevels)
+    if (mipLevels > 1) {
+      if (this._isWebGPU) throw new Error('BabylonBackend.createTexture: mipmapped render targets require a raw WebGL2 context')
+      this._allocateMipChain(internal, width, height, fmt, mipLevels)
+    }
     const thin = new ThinTexture(internal)
     const rec = {
       internal,
@@ -491,6 +520,7 @@ export class BabylonBackend {
   // the result is a normal `this.textures` record any later sampler-input lookup already finds.
   uploadDataTexture (id, data, width, height) {
     const gl = this.gl
+    if (this._isWebGPU && !gl) throw new Error('BabylonBackend.uploadDataTexture: CPU data uploads require a raw WebGL2 context (WebGPU engine)')
     let rec = this.textures.get(id)
     if (!rec || rec.width !== width || rec.height !== height) {
       rec = this.createTexture(id, { width, height, format: 'rgba32f' })
@@ -514,6 +544,7 @@ export class BabylonBackend {
   // then texSubImage2D the packed Float32Array in.
   _uploadMeshTexture (texId, data, width, height, format) {
     const gl = this.gl
+    if (this._isWebGPU && !gl) throw new Error('BabylonBackend._uploadMeshTexture: CPU data uploads require a raw WebGL2 context (WebGPU engine)')
     let rec = this.textures.get(texId)
     if (!rec || rec.width !== width || rec.height !== height) {
       rec = this.createTexture(texId, { width, height, format })
@@ -919,6 +950,7 @@ export class BabylonBackend {
   // (NEAREST blit chain after the frame) nor this port uses. The full-size viewport is set
   // explicitly because no Babylon RTT binding runs (webgl2.js viewportTex precedence).
   _renderToTextureTarget (outRec, prog, opts = {}) {
+    if (this._isWebGPU) throw new Error('BabylonBackend: pass-level viewports, clears and mipmapped render targets require a raw WebGL2 context (WebGPU engine)')
     if (!this._rawFbos) this._rawFbos = new Map()
     const gl = this.gl
     const glTex = this._glTexOf(outRec)
@@ -960,6 +992,7 @@ export class BabylonBackend {
   // MRT: fullscreen draw into N color attachments (agent state writes / 3D volume precompute).
   // Mirrors webgl2 createMRTFBO + the MRT executePass branch; attachment index = output key order.
   _executeMRT (pass, prog, state, outputKeys) {
+    if (this._isWebGPU) throw new Error('BabylonBackend: multi-render-target passes require a raw WebGL2 context (WebGPU engine)')
     const gl = this.gl
     const texes = []
     const ids = []
@@ -1023,6 +1056,7 @@ export class BabylonBackend {
   // points/billboards deposit: enable the custom-vertex effect, bind the single accumulator
   // target + additive blend, and draw `count` vertices with no buffers (gl_VertexID drives it).
   _executePoints (pass, prog, state, drawMode) {
+    if (this._isWebGPU) throw new Error('BabylonBackend: points/billboards deposit draws require a raw WebGL2 context (WebGPU engine)')
     const gl = this.gl
     const outputId = this._resolveOutputId(pass.outputs?.color ?? Object.values(pass.outputs || {})[0], state)
     const outRec = this.textures.get(outputId)
@@ -1074,20 +1108,21 @@ export class BabylonBackend {
   }
 
   _blendFactorGL (f) {
-    const gl = this.gl
+    // GL blend factor enum values (the same numbers the `gl` constants carry — the engine's
+    // alphaState stores raw numbers), so blend factors resolve without a raw context.
     if (typeof f === 'number') return f
     const m = {
-      zero: gl.ZERO, one: gl.ONE, ZERO: gl.ZERO, ONE: gl.ONE,
-      src: gl.SRC_COLOR, 'src-color': gl.SRC_COLOR, SRC_COLOR: gl.SRC_COLOR,
-      'one-minus-src': gl.ONE_MINUS_SRC_COLOR, ONE_MINUS_SRC_COLOR: gl.ONE_MINUS_SRC_COLOR,
-      dst: gl.DST_COLOR, 'dst-color': gl.DST_COLOR, DST_COLOR: gl.DST_COLOR,
-      'one-minus-dst': gl.ONE_MINUS_DST_COLOR, ONE_MINUS_DST_COLOR: gl.ONE_MINUS_DST_COLOR,
-      'src-alpha': gl.SRC_ALPHA, SRC_ALPHA: gl.SRC_ALPHA,
-      'one-minus-src-alpha': gl.ONE_MINUS_SRC_ALPHA, ONE_MINUS_SRC_ALPHA: gl.ONE_MINUS_SRC_ALPHA,
-      'dst-alpha': gl.DST_ALPHA, DST_ALPHA: gl.DST_ALPHA,
-      'one-minus-dst-alpha': gl.ONE_MINUS_DST_ALPHA, ONE_MINUS_DST_ALPHA: gl.ONE_MINUS_DST_ALPHA
+      zero: 0, one: 1, ZERO: 0, ONE: 1,
+      src: 0x0300, 'src-color': 0x0300, SRC_COLOR: 0x0300,
+      'one-minus-src': 0x0301, ONE_MINUS_SRC_COLOR: 0x0301,
+      dst: 0x0306, 'dst-color': 0x0306, DST_COLOR: 0x0306,
+      'one-minus-dst': 0x0307, ONE_MINUS_DST_COLOR: 0x0307,
+      'src-alpha': 0x0302, SRC_ALPHA: 0x0302,
+      'one-minus-src-alpha': 0x0303, ONE_MINUS_SRC_ALPHA: 0x0303,
+      'dst-alpha': 0x0304, DST_ALPHA: 0x0304,
+      'one-minus-dst-alpha': 0x0305, ONE_MINUS_DST_ALPHA: 0x0305
     }
-    return m[f] ?? gl.ONE
+    return m[f] ?? 1
   }
 
   // count: number, or 'auto'/'screen'/'input' → texel count of the agent state texture (xyzTex).
@@ -1111,6 +1146,7 @@ export class BabylonBackend {
   // empty-mesh render). meshLoader declares `externalMesh` — external geometry, like media's
   // externalTexture — so this path is correct-if-fed; the parity corpus does not exercise geometry.
   _executeTriangles (pass, prog, state) {
+    if (this._isWebGPU) throw new Error('BabylonBackend: mesh raster (triangles) draws require a raw WebGL2 context (WebGPU engine)')
     const gl = this.gl
     const outputId = this._resolveOutputId(pass.outputs?.color ?? pass.outputs?.fragColor ?? Object.values(pass.outputs || {})[0], state)
     const outRec = this.textures.get(outputId)
@@ -1190,9 +1226,21 @@ export class BabylonBackend {
     const dst = this.textures.get(outputId)
     if (!dst) return
     const srcThin = this._resolveInput(pass.inputs?.src, state)
-    this._bindPass = { __copySrc: srcThin, __copyScale: [1, 1] }
     this.engine.setAlphaMode(Constants.ALPHA_DISABLE)
-    this._renderToTextureTarget(dst, { wrapper: this._copyWrapper, uniformTypes: {}, samplerSet: new Set(['src']), hasCustomVertex: false })
+    if (!this._isWebGPU || this.gl) {
+      this._bindPass = { __copySrc: srcThin, __copyScale: [1, 1] }
+      this._renderToTextureTarget(dst, { wrapper: this._copyWrapper, uniformTypes: {}, samplerSet: new Set(['src']), hasCustomVertex: false })
+      this._bindPass = null
+      return
+    }
+    // WebGPU: no raw framebuffers. Same-size blits render through EffectRenderer — the
+    // texelFetch copy reads level 0 through gl_FragCoord, so a 1:1 copy is identical.
+    const size = srcThin.getSize?.() ?? {}
+    if (!size.width || size.width !== dst.width || size.height !== dst.height) {
+      throw new Error('BabylonBackend: WebGPU blits are same-size only')
+    }
+    this._bindPass = { __copySrc: srcThin, __copyScale: [1, 1] }
+    this.effectRenderer.render(this._copyWrapper, dst.rtw)
     this._bindPass = null
   }
 
@@ -1425,12 +1473,14 @@ export class BabylonBackend {
   _setBlend (blend) {
     this.engine.setAlphaMode(blend ? Constants.ALPHA_ONEONE_ONEONE : Constants.ALPHA_DISABLE)
     if (!blend) return
+    // GL blend enum values (ONE=1, FUNC_ADD=0x8006) — the engine's alphaState stores raw
+    // numbers, so blend setup is identical with or without a raw WebGL2 context.
     const [src, dst] = Array.isArray(blend)
-      ? blend.map(factor => this._blendFactorGL(factor)) : [this.gl.ONE, this.gl.ONE]
+      ? blend.map(factor => this._blendFactorGL(factor)) : [1, 1]
     // Babylon applies its cached state when drawing. Set both colour and alpha
     // factors there so EffectRenderer preserves the upstream blendFunc contract.
     this.engine.alphaState.setAlphaBlendFunctionParameters(src, dst, src, dst)
-    this.engine.alphaState.setAlphaEquationParameters(this.gl.FUNC_ADD, this.gl.FUNC_ADD)
+    this.engine.alphaState.setAlphaEquationParameters(0x8006, 0x8006)
   }
 
   // ---- frame lifecycle / present / readback ----------------------------------
@@ -1494,6 +1544,7 @@ export class BabylonBackend {
     const out = new Uint8Array(width * height * 4)
     const { format, type } = resolveFormat(rec.format)
     if (format === Constants.TEXTUREFORMAT_R) {
+      if (this._isWebGPU) throw new Error('BabylonBackend.readPixels: single-channel R readbacks require a raw WebGL2 context (WebGPU engine)')
       this._readGrayscale(rec, out, type)
     } else {
       const raw = await this.engine._readTexturePixels(internal, width, height, -1, 0, null, true, false, 0, 0)
@@ -1505,13 +1556,17 @@ export class BabylonBackend {
         out.set(raw.subarray(0, out.length))
       }
     }
-    // WebGL2 readback is bottom-up; flip rows to top-down to match the golden orientation.
-    const flipped = new Uint8Array(width * height * 4)
-    const rowBytes = width * 4
-    for (let y = 0; y < height; y++) {
-      flipped.set(out.subarray((height - 1 - y) * rowBytes, (height - y) * rowBytes), y * rowBytes)
+    if (this.gl) {
+      // WebGL2 readback is bottom-up; flip rows to top-down to match the golden orientation.
+      const flipped = new Uint8Array(width * height * 4)
+      const rowBytes = width * 4
+      for (let y = 0; y < height; y++) {
+        flipped.set(out.subarray((height - 1 - y) * rowBytes, (height - y) * rowBytes), y * rowBytes)
+      }
+      return { width, height, data: flipped }
     }
-    return { width, height, data: flipped }
+    // WebGPU copy readback is already top-down.
+    return { width, height, data: out }
   }
 
   destroy (options = {}) {

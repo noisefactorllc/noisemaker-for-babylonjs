@@ -164,12 +164,6 @@ test('BabylonBackend uploads borrowed VideoFrame and caller can close immediatel
     assert.ok(result.firstPixelG < 50, `Expected green channel < 50, got ${result.firstPixelG}`)
     assert.equal(result.rejectedWidth, 0)
     assert.equal(result.rejectedHeight, 0)
-    // The backend uploads at the frame's reported display size. Chromium
-    // applies the requested 90-degree rotation to the display size (2x4);
-    // Firefox has no VideoFrame rotation support and reports the coded
-    // 4x2 size with no rotation. Both must upload exactly what their frame
-    // reports, and a quarter-turn rotation must still produce the swapped
-    // 2x4 upload.
     assert.equal(result.rotWidth, result.rotDisplayWidth)
     assert.equal(result.rotHeight, result.rotDisplayHeight)
     if (result.rotRotation === 90 || result.rotRotation === 270) {
