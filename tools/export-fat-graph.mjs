@@ -29,6 +29,9 @@ function fatten (graph) {
   for (const [id, p] of Object.entries(graph.programs || {})) {
     programs[id] = {
       glsl: p.glsl,
+      // The raw WGSL port travels with the program so a WebGPU backend can compile
+      // it natively (no glslang/twgsl transpilation step).
+      wgsl: p.wgsl,
       vertex: p.vertex,
       fragment: p.fragment,
       source: p.source,

@@ -20,6 +20,7 @@ import { Constants } from '@babylonjs/core/Engines/constants.js'
 import { EffectWrapper, EffectRenderer } from '@babylonjs/core/Materials/effectRenderer.js'
 import { ThinTexture } from '@babylonjs/core/Materials/Textures/thinTexture.js'
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage.js'
+import { FULLSCREEN_VS_WGSL, COPY_FRAGMENT_WGSL, buildBabylonWGSLFragment } from './wgslPrograms.js'
 import { Color4 } from '@babylonjs/core/Maths/math.color.js'
 import { BabylonFrameExportAdapter } from './babylonFrameExport.js'
 import { FrameExportQueue } from './frameExport.js'
@@ -719,6 +720,31 @@ export class BabylonBackend {
   }
 
   _buildCopyWrapper () {
+    if (this._isWebGPU && !this.gl) {
+      // WGSL twin of the GLSL copy: gl_FragCoord texelFetch at level 0 with the
+      // src/dst ratio, expressed through Babylon's WGSL dialect (textureLoad keeps
+      // the read filter-independent, as the GLSL texelFetch does).
+      const w = new EffectWrapper({
+        engine: this.engine,
+        name: 'nm_copy',
+        useShaderStore: false,
+        useAsPostProcess: false,
+        allowEmptySourceTexture: true,
+        shaderLanguage: ShaderLanguage.WGSL,
+        vertexShader: FULLSCREEN_VS_WGSL,
+        samplerNames: [],
+        uniformNames: ['uScale'],
+        fragmentShader: COPY_FRAGMENT_WGSL
+      })
+      w.onApplyObservable.add(() => {
+        if (this._bindPass) {
+          if (this._bindPass.__copySrc) w.effect.setTexture('src', this._bindPass.__copySrc)
+          const scale = this._bindPass.__copyScale || [1, 1]
+          w.effect.setFloat2('uScale', scale[0], scale[1])
+        }
+      })
+      return w
+    }
     // gl_FragCoord texelFetch copy at level 0 with the src/dst ratio — the exact
     // webgl2.js blitFramebuffer NEAREST mapping for 1:1 AND size-changing copies
     // (persistent-texture preservation through resize); filter-independent, so a
@@ -776,15 +802,24 @@ export class BabylonBackend {
     // copy — parity-equivalent for a same-size NEAREST blit), so skip compiling it here.
     if (id === 'blit') return null
 
-    const rawSource = spec.source || spec.glsl || spec.fragment
+    const rawWGSL = this._isWebGPU && !this.gl
+    // On a WebGPU engine the port compiles WGSL natively (Babylon's WGSL processor):
+    // no glslang/twgsl transpiler is involved — the pinned dependency's bundled pair is
+    // broken, and its CDN fallback is a third-party load.
+    const rawSource = rawWGSL ? spec.wgsl : (spec.source || spec.glsl || spec.fragment)
     if (!rawSource) {
       throw new ShaderDiagnostic({
-        code: 'ERR_SHADER_MISSING',
+        code: rawWGSL ? 'ERR_NO_WGSL_SOURCE' : 'ERR_SHADER_MISSING',
         backend: 'babylon',
         stage: 'missing-source',
         program: id,
-        detail: `Shader source missing for program '${id}'.`
+        detail: rawWGSL
+          ? `No WGSL shader source found for program '${id}'.`
+          : `Shader source missing for program '${id}'.`
       })
+    }
+    if (rawWGSL) {
+      return this._compileWGSLProgram(id, spec, rawSource)
     }
     // ensureVersion(): `#version 300 es` must be first so Babylon takes the GLSL ES3 path and
     // skips its ES1->ES3 migration (which mangles ES3 source + injects a conflicting glFragColor).
@@ -838,6 +873,58 @@ export class BabylonBackend {
     await this._whenReady(wrapper, cleaned, id)
     // GAP-096: compileProgram releases the record it overwrites on the same
     // id, unless the pipeline holds it in _retainedPrograms during replacement.
+    const previous = this.programs.get(id)
+    this.programs.set(id, rec)
+    if (previous && previous !== rec && !this._retainedPrograms?.has(previous)) {
+      this.releaseProgram(previous)
+    }
+    return rec
+  }
+
+  // WebGPU program compile: transform the effect bundle's raw WGSL into Babylon's
+  // WGSL dialect and hand it to an EffectWrapper with ShaderLanguage.WGSL, so the
+  // engine compiles it natively (no glslang/twgsl transpilation step).
+  async _compileWGSLProgram (id, spec, rawWGSLSource) {
+    const built = buildBabylonWGSLFragment(rawWGSLSource, spec.uniformLayout || null)
+    if (!built || built.unsupported) {
+      throw new ShaderDiagnostic({
+        code: 'ERR_WGSL_TRANSFORM',
+        backend: 'babylon',
+        stage: 'compile',
+        program: id,
+        detail: built?.unsupported === 'dynamic-packed-uniform-access'
+          ? `WGSL source for program '${id}' keeps packed uniform accesses the transform cannot name (dynamic indices are not supported on the Babylon WebGPU path).`
+          : `WGSL source for program '${id}' does not match the raw shape the port's compiler emits.`
+      })
+    }
+    // Babylon's Effect carries defines as a "#define NAME VALUE" STRING on every
+    // shader language (this.defines.split) — for WGSL its processor parses those
+    // lines into preProcessors and emits `const NAME = value;`.
+    const defines = spec.defines && Object.keys(spec.defines).length
+      ? Object.entries(spec.defines).map(([k, v]) => `#define ${k} ${v}`).join('\n')
+      : null
+    const wrapper = new EffectWrapper({
+      engine: this.engine,
+      name: id,
+      useShaderStore: false,
+      useAsPostProcess: false,
+      allowEmptySourceTexture: true,
+      shaderLanguage: ShaderLanguage.WGSL,
+      vertexShader: FULLSCREEN_VS_WGSL,
+      fragmentShader: built.fragment,
+      uniformNames: built.uniformNames,
+      samplerNames: built.samplerNames,
+      defines
+    })
+    const rec = { wrapper, uniformTypes: built.uniformTypes, uniformArraySizes: {}, samplerSet: new Set(built.samplerNames), hasCustomVertex: false, uniformLayout: spec.uniformLayout || null }
+    // Bind inputs + uniforms at draw time (onApply fires after enableEffect, before draw).
+    // No _bindUniformBlocks: the WGSL uniforms live in Babylon's automatic uniform buffer.
+    wrapper.onApplyObservable.add(() => {
+      if (!this._bindPass || this._bindPass.__copySrc) return
+      this._bindInputs(this._bindPass, rec, wrapper.effect, this._bindState)
+      this._bindUniforms(this._bindPass, rec, wrapper.effect, this._bindState)
+    })
+    await this._whenReady(wrapper, built.fragment, id)
     const previous = this.programs.get(id)
     this.programs.set(id, rec)
     if (previous && previous !== rec && !this._retainedPrograms?.has(previous)) {
