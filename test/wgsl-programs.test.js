@@ -115,6 +115,33 @@ test('buildBabylonWGSLFragment repacks a named struct buffer that is not named u
   assert.ok(!built.fragment.includes('$'), 'no stray replacement token remains')
 })
 
+test('buildBabylonWGSLFragment strips a generic-typed scalar uniform buffer (the composite shader shape)', () => {
+  // classicNoisedeck/composite declares `var<uniform> inputColor : vec3<f32>;` —
+  // the buffer type carries a generic parameter, so a bare-word type match would
+  // leave the raw declaration in Babylon's dialect, where it does not belong.
+  const raw = `@group(0) @binding(0) var samp : sampler;
+@group(0) @binding(1) var inputTex : texture_2d<f32>;
+@group(0) @binding(3) var<uniform> inputColor : vec3<f32>;
+@group(0) @binding(4) var<uniform> blendMode : i32;
+@fragment fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    let c = textureSample(inputTex, samp, position.xy * 0.5) * inputColor + vec4<f32>(f32(blendMode));
+    return c;
+}
+`
+  const built = buildBabylonWGSLFragment(raw, null)
+  assert.ok(built && !built.unsupported, 'transform succeeds')
+  assert.ok(!built.fragment.includes('var<uniform>'), 'no raw uniform declaration remains')
+  assert.ok(!built.fragment.includes('@group('))
+  assert.ok(built.fragment.includes('uniform inputColor: vec3<f32>;'))
+  assert.ok(built.fragment.includes('uniform blendMode: i32;'))
+  assert.ok(built.fragment.includes('textureSample(inputTex, inputTexSampler,') ||
+    built.fragment.includes('textureSample(inputTex, samp,'))
+  assert.ok(built.fragment.includes('* uniforms.inputColor'))
+  assert.ok(built.fragment.includes('f32(uniforms.blendMode)'))
+  assert.equal(built.uniformTypes.inputColor, 'vec3')
+  assert.equal(built.uniformTypes.blendMode, 'int')
+})
+
 test('buildBabylonWGSLFragment rewrites only the fragment entry: helpers keep their returns', () => {
   const built = buildBabylonWGSLFragment(RAW_NOISE_LIKE, RAW_LAYOUT)
   assert.ok(built.fragment.includes('fn main(input: FragmentInputs) -> FragmentOutputs'))

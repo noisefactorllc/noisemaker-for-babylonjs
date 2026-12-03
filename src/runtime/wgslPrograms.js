@@ -67,7 +67,9 @@ function stripRawBindings (source) {
     out = out.replace(new RegExp(`struct\\s+${name}\\s*\\{[^{}]*\\}\\s*;?`, 'g'), '')
   }
   out = out.replace(/struct\s+Uniforms\s*\{[^{}]*\}\s*;?/g, '')
-  out = out.replace(/(?:@(?:group|binding)\s*\(\s*\w+\s*\)\s*)*var<uniform>\s*\w+\s*:\s*\w+\s*;/g, '')
+  // The buffer's type may be a named struct or a generic type (`vec3<f32>` in the
+  // composite shader): match up to the terminating semicolon, not just a bare word.
+  out = out.replace(/(?:@(?:group|binding)\s*\(\s*\w+\s*\)\s*)*var<uniform>\s*\w+\s*:\s*[^;\n]+;/g, '')
   out = out.replace(/(?:@(?:group|binding)\s*\(\s*\w+\s*\)\s*)*var\s+\w+\s*:\s*sampler(?:_comparison)?\s*;/g, '')
   out = out.replace(/@(?:group|binding)\s*\(\s*\w+\s*\)\s*/g, '')
   return out
