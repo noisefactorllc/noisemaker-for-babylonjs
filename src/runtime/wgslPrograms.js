@@ -50,13 +50,164 @@ function uniformNameForAccess (layout, slot, swizzle) {
   return null
 }
 
-// Remove the raw Uniforms block and every @group/@binding decoration: Babylon's
-// processor assigns its own bindings, and duplicate attributes are a WGSL error.
+// Remove every raw uniform-buffer and sampler declaration plus the @group/@binding
+// decorations: Babylon's processor assigns its own bindings, and duplicate attributes
+// are a WGSL error. Uniform buffers ship in two shapes — a packed struct block
+// (`struct Uniforms { data: array<vec4<f32>, N> }`) and named buffers (a named struct
+// or scalar declarations, e.g. `var<uniform> tileOffset: vec2<f32>;`) — and both are
+// re-exposed through Babylon's leftover-uniform mechanism by the repack steps below.
+// Explicit sampler declarations are dropped: Babylon pairs every texture with its own
+// auto-bound `<texture>Sampler` binding, so the repack rewrites sampling calls onto
+// those names instead of keeping the raw sampler variables.
 function stripRawBindings (source) {
-  let out = source.replace(/struct\s+Uniforms\s*\{[^{}]*\}\s*;?/g, '')
-  out = out.replace(/(?:@(?:group|binding)\(\s*\w+\s*\)\s*)*var<uniform>\s*\w+\s*:\s*\w+\s*;/g, '')
-  out = out.replace(/@(?:group|binding)\(\s*\w+\s*\)\s*/g, '')
+  const bufferTypes = new Set()
+  for (const m of source.matchAll(/var<uniform>\s*[A-Za-z_]\w*\s*:\s*([A-Za-z_]\w*)\s*;/g)) bufferTypes.add(m[1])
+  let out = source
+  for (const name of bufferTypes) {
+    out = out.replace(new RegExp(`struct\\s+${name}\\s*\\{[^{}]*\\}\\s*;?`, 'g'), '')
+  }
+  out = out.replace(/struct\s+Uniforms\s*\{[^{}]*\}\s*;?/g, '')
+  out = out.replace(/(?:@(?:group|binding)\s*\(\s*\w+\s*\)\s*)*var<uniform>\s*\w+\s*:\s*\w+\s*;/g, '')
+  out = out.replace(/(?:@(?:group|binding)\s*\(\s*\w+\s*\)\s*)*var\s+\w+\s*:\s*sampler(?:_comparison)?\s*;/g, '')
+  out = out.replace(/@(?:group|binding)\s*\(\s*\w+\s*\)\s*/g, '')
   return out
+}
+
+// ---- named uniform buffers --------------------------------------------------
+// The packed shape reads `uniforms.data[slot].component`; the named shape reads a
+// struct's fields (`uniforms.threshold`) or bare scalar buffers (`tileOffset`).
+// Babylon's leftover-uniform mechanism collects every `uniform <name>: <type>;`
+// declaration into an automatic uniform buffer exposed as the module var `uniforms`,
+// so the repack names each accessed value through that surface.
+
+// Parse the field table of every `struct <Name> { ... }` block (same-line fields).
+function parseStructFields (source) {
+  const structs = new Map()
+  for (const s of source.matchAll(/struct\s+(\w+)\s*\{([^{}]*)\}/g)) {
+    const fields = {}
+    for (const line of s[2].split('\n')) {
+      const text = line.replace(/\/\/.*$/, '').trim().replace(/[,;]$/, '')
+      const field = /^([A-Za-z_]\w*)\s*:\s*(.+)$/.exec(text)
+      if (field) fields[field[1]] = field[2].trim()
+    }
+    if (Object.keys(fields).length) structs.set(s[1], fields)
+  }
+  return structs
+}
+
+// Parse every `var<uniform> <name>: <Type>;` declaration.
+function parseUniformBuffers (source) {
+  const buffers = []
+  for (const m of source.matchAll(/var<uniform>\s*([A-Za-z_]\w*)\s*:\s*([^;]+);/g)) {
+    buffers.push({ name: m[1], type: m[2].trim() })
+  }
+  return buffers
+}
+
+// Map a WGSL uniform type to the setter kind the backend's _bindUniforms dispatches.
+// Unknown types return null: the program is rejected instead of silently mispacked.
+function setterKindForType (type) {
+  const t = type.trim()
+  const array = /^array<\s*([^,>]+?)\s*,\s*(\d+)\s*>$/.exec(t)
+  if (array) {
+    const inner = setterKindForType(array[1])
+    return inner ? { kind: inner.kind, length: Number(array[2]) } : null
+  }
+  const vec = /^vec([234])(?:<f32>|f)$/.exec(t)
+  if (vec) return { kind: 'vec' + vec[1] }
+  if (/^mat3x3<f32>$/.test(t)) return { kind: 'mat3' }
+  if (/^mat4x4<f32>$/.test(t)) return { kind: 'mat4' }
+  if (t === 'f32' || t === 'f16') return { kind: 'float' }
+  if (t === 'i32' || t === 'u32') return { kind: 'int' }
+  if (t === 'bool') return { kind: 'bool' }
+  return null
+}
+
+// Rewrite named buffer accesses onto Babylon's leftover-uniform surface and collect
+// the `uniform <name>: <type>;` declarations the accesses need. A struct buffer's
+// `<buf>.<field>` becomes `uniforms.<field>` declared with the struct's field type;
+// a scalar buffer's bare `<name>` becomes `uniforms.<name>` declared with the
+// buffer's own type. Helper structs keep their bodies: bare-name rewrites run on a
+// source with struct bodies stashed out of the way.
+function repackNamedUniforms (source, buffers, structs) {
+  const declarations = []
+  const setterTypes = {}
+  const uniformNames = []
+  const code = source.replace(/^\s*\/\/.*$/gm, '')
+  const stash = []
+  let out = source.replace(/struct\s+\w+\s*\{[^{}]*\}/g, m => {
+    stash.push(m)
+    return `\u0000${stash.length - 1}\u0000`
+  })
+  let unresolved = false
+  for (const buf of buffers) {
+    const fields = structs.get(buf.type)
+    if (fields) {
+      // A packed block (`data: array<vec4<f32>, N>`): hand the whole buffer to the
+      // packed repack by renaming the buffer var to `uniforms` — the packed path
+      // resolves `uniforms.data[slot].component` and rejects dynamic indices itself.
+      if (fields.data !== undefined && /^array</.test(fields.data)) {
+        if (buf.name !== 'uniforms') {
+          out = out.replace(new RegExp(`(?<![\\w.])${buf.name}(?![\\w])`, 'g'), 'uniforms')
+        }
+        continue
+      }
+      const useRe = new RegExp(`(?<![\\w.])${buf.name}\\s*\\.\\s*([A-Za-z_][A-Za-z0-9_]*)`, 'g')
+      const accessed = new Set()
+      let m
+      while ((m = useRe.exec(code)) !== null) accessed.add(m[1])
+      for (const field of accessed) {
+        if (field === 'data') continue // packed-shape territory (repackUniforms)
+        const type = fields[field]
+        const setter = type === undefined ? null : setterKindForType(type)
+        if (!setter) { unresolved = true; continue }
+        if (!(field in setterTypes)) {
+          setterTypes[field] = setter.kind
+          declarations.push(`uniform ${field}: ${type};`)
+          uniformNames.push(field)
+        }
+      }
+      if (buf.name !== 'uniforms') {
+        out = out.replace(new RegExp(`(?<![\\w.])${buf.name}\\s*\\.\\s*([A-Za-z_][A-Za-z0-9_]*)`, 'g'), 'uniforms.$1')
+      }
+    } else {
+      const setter = setterKindForType(buf.type)
+      if (!setter) { unresolved = true; continue }
+      if (!(buf.name in setterTypes)) {
+        setterTypes[buf.name] = setter.kind
+        declarations.push(`uniform ${buf.name}: ${buf.type};`)
+        uniformNames.push(buf.name)
+      }
+      if (buf.name !== 'uniforms') {
+        out = out.replace(new RegExp(`(?<![\\w.])${buf.name}(?![\\w])`, 'g'), `uniforms.${buf.name}`)
+      }
+    }
+  }
+  out = out.replace(/\u0000(\d+)\u0000/g, (_, i) => stash[Number(i)])
+  return { out, declarations, setterTypes, uniformNames, unresolved }
+}
+
+// Rewrite every module-level sampling call onto the texture's own auto-bound
+// sampler and collect the `var <texture>Sampler: sampler;` declarations Babylon
+// pairs with the texture bindings. Sampling inside helpers that thread a sampler
+// parameter is left untouched: WGSL forbids sampler parameters, so those sources
+// stay exactly as shipped (they cannot compile before or after this transform).
+function normalizeSamplers (source) {
+  if (/fn\s+\w+\s*\([^)]*:\s*sampler/.test(source)) {
+    return { out: source, declarations: [], threaded: true }
+  }
+  const sampledTextures = new Set()
+  const out = source.replace(
+    /(textureSample|textureSampleLevel)\s*\(\s*([A-Za-z_][A-Za-z0-9_]*)\s*,\s*([A-Za-z_][A-Za-z0-9_]*)\s*,/g,
+    (raw, fn, tex, smp) => {
+      sampledTextures.add(tex)
+      const want = `${tex}Sampler`
+      return smp === want ? raw : `${fn}(${tex}, ${want},`
+    }
+  )
+  const declarations = []
+  for (const tex of sampledTextures) declarations.push(`var ${tex}Sampler: sampler;`)
+  return { out, declarations, threaded: false }
 }
 
 // Derive the packed layout from the shader's own unpack statements: every
@@ -210,9 +361,24 @@ function repackUniforms (source, layout) {
 // (the caller turns that into a structured compile diagnostic).
 export function buildBabylonWGSLFragment (wgsl, uniformLayout) {
   if (typeof wgsl !== 'string' || wgsl.length === 0) return null
+  const buffers = parseUniformBuffers(wgsl)
+  const structs = parseStructFields(wgsl)
   let out = stripRawBindings(wgsl)
   out = rewriteFragmentEntry(out)
   if (out === null) return null
+  const named = repackNamedUniforms(out, buffers, structs)
+  if (named.unresolved) {
+    return {
+      unsupported: 'unresolvable-named-uniform-access',
+      fragment: null,
+      uniformTypes: {},
+      uniformNames: [],
+      samplerNames: []
+    }
+  }
+  out = named.out
+  const samplers = normalizeSamplers(out)
+  out = samplers.out
   // The pipeline-supplied layout names the uniform the pipeline binds, so it wins
   // for name resolution. The shader's own unpack statements fill the slots the
   // layout does not cover (and name those uniforms after the shader's own privates).
@@ -234,11 +400,16 @@ export function buildBabylonWGSLFragment (wgsl, uniformLayout) {
   if (unresolved) return { unsupported: 'dynamic-packed-uniform-access' }
   // The vertex shader always outputs the uv varying; declaring it here lets a
   // fragment read `input.uv` (blit does) and is harmless when unused (noise).
-  const preamble = declarations.length ? declarations.join('\n') + '\n' : ''
+  // Module scope must declare before use, so the leftover-uniform declarations and
+  // the per-texture samplers ride in the preamble ahead of the entry body.
+  const lines = [...named.declarations, ...samplers.declarations, ...declarations]
+  const preamble = lines.length ? lines.join('\n') + '\n' : ''
   out = 'varying uv: vec2<f32>;\n' + preamble + out
+  const mergedTypes = { ...named.setterTypes, ...setterTypes }
+  const mergedNames = [...new Set([...named.uniformNames, ...uniformNames])]
   const samplerNames = []
   const textureToken = /var\s+(\w+)\s*:\s*texture_\w+/g
   let samplerMatch
   while ((samplerMatch = textureToken.exec(out)) !== null) samplerNames.push(samplerMatch[1])
-  return { fragment: out, uniformTypes: setterTypes, uniformNames, samplerNames }
+  return { fragment: out, uniformTypes: mergedTypes, uniformNames: mergedNames, samplerNames }
 }

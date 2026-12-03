@@ -706,16 +706,27 @@ export class BabylonBackend {
     const src = this.textures.get(srcId)
     const dst = this.textures.get(dstId)
     if (!src || !dst) return
+    const scale = [src.width / dst.width, src.height / dst.height]
     this._bindPass = {
       __copySrc: src.thin,
       // webgl2.js blitFramebuffer NEAREST rule, expressed as a level-0 texelFetch: dst pixel d
       // (gl_FragCoord = d + 0.5) reads src texel floor(d_fragCoord * src/dst). Level-0 texelFetch
       // is filter-independent — a mipmapped source must NOT be sampled through the
       // LINEAR_MIPMAP_LINEAR chain on a resize copy (the reference blit reads level 0).
-      __copyScale: [src.width / dst.width, src.height / dst.height]
+      __copyScale: scale
     }
     this.engine.setAlphaMode(Constants.ALPHA_DISABLE)
-    this._renderToTextureTarget(dst, { wrapper: this._copyWrapper, uniformTypes: {}, samplerSet: new Set(['src']), hasCustomVertex: false })
+    if (this._isWebGPU && !this.gl) {
+      // WebGPU: no raw framebuffers. Render through EffectRenderer — the texelFetch copy reads
+      // level 0 through gl_FragCoord, so the same-size renderFrame output copy is identical
+      // (same constraint and message as the _executeBlit WebGPU branch).
+      if (scale[0] !== 1 || scale[1] !== 1) {
+        throw new Error('BabylonBackend: WebGPU blits are same-size only')
+      }
+      this.effectRenderer.render(this._copyWrapper, dst.rtw)
+    } else {
+      this._renderToTextureTarget(dst, { wrapper: this._copyWrapper, uniformTypes: {}, samplerSet: new Set(['src']), hasCustomVertex: false })
+    }
     this._bindPass = null
   }
 

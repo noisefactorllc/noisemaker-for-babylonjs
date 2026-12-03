@@ -65,6 +65,60 @@ test('init refuses an engine with neither a raw GL context nor a WebGPU device',
   await assert.rejects(() => backend.init(), /WebGPU device/)
 })
 
+function makeWebGPUBackend ({ srcSize = [64, 64], dstSize = [64, 64] } = {}) {
+  const { engine } = makeFakeEngine()
+  const renders = []
+  const backend = Object.create(BabylonBackend.prototype)
+  backend.engine = engine
+  backend.textures = new Map()
+  backend._isWebGPU = true
+  backend.gl = null
+  backend._copyWrapper = { name: 'nm_copy' }
+  backend.effectRenderer = { render: (wrapper, target) => renders.push({ wrapper, target }) }
+  backend._renderToTextureTarget = () => { throw new Error('raw-FBO path used on a WebGPU engine') }
+  backend.textures.set('src', { thin: 'srcThin', rtw: 'srcRtw', width: srcSize[0], height: srcSize[1] })
+  backend.textures.set('dst', { thin: 'dstThin', rtw: 'dstRtw', width: dstSize[0], height: dstSize[1] })
+  return { backend, renders }
+}
+
+test('copyTexture renders through EffectRenderer on a WebGPU engine, never the raw-FBO path', () => {
+  const { backend, renders } = makeWebGPUBackend()
+
+  backend.copyTexture('src', 'dst')
+
+  assert.equal(backend._bindPass, null)
+  assert.equal(renders.length, 1)
+  assert.equal(renders[0].wrapper.name, 'nm_copy')
+  assert.equal(renders[0].target, 'dstRtw')
+})
+
+test('copyTexture refuses a size-changing copy on a WebGPU engine like the blit path', () => {
+  const { backend, renders } = makeWebGPUBackend({ dstSize: [32, 32] })
+
+  assert.throws(() => backend.copyTexture('src', 'dst'), /same-size only/)
+  assert.equal(renders.length, 0)
+})
+
+test('copyTexture keeps the raw-FBO path when a raw WebGL2 context exists', () => {
+  const { engine } = makeFakeEngine()
+  const targets = []
+  const backend = Object.create(BabylonBackend.prototype)
+  backend.engine = engine
+  backend.textures = new Map()
+  backend.gl = {}
+  backend._copyWrapper = { name: 'nm_copy' }
+  backend._renderToTextureTarget = (dst) => targets.push(dst)
+  backend.textures.set('src', { thin: 'srcThin', rtw: 'srcRtw', width: 64, height: 64 })
+  backend.textures.set('dst', { thin: 'dstThin', rtw: 'dstRtw', width: 64, height: 64 })
+
+  backend.copyTexture('src', 'dst')
+
+  assert.equal(backend._bindPass, null)
+  assert.deepEqual(targets, [
+    { thin: 'dstThin', rtw: 'dstRtw', width: 64, height: 64 }
+  ])
+})
+
 test('blend factors and equations resolve without a raw GL context', () => {
   const { engine, alphaCalls } = makeFakeEngine()
   const backend = makeBackend(engine)

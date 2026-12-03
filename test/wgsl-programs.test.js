@@ -91,6 +91,30 @@ test('buildBabylonWGSLFragment maps a whole-slot vec4 access through the derived
   assert.equal(built.uniformTypes.bornMask0, 'vec4')
 })
 
+test('buildBabylonWGSLFragment repacks a named struct buffer that is not named uniforms', () => {
+  // e.g. the 3D effects declare `var<uniform> u: Uniforms;` and read u.volumeSize etc.
+  const raw = `struct Uniforms {
+    volumeSize: i32,
+    aspect: f32,
+}
+@group(0) @binding(0) var<uniform> u: Uniforms;
+@fragment fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    let a = u.volumeSize;
+    let b = u.aspect;
+    return vec4<f32>(f32(a) * b, 0.0, 0.0, 1.0);
+}
+`
+  const built = buildBabylonWGSLFragment(raw, null)
+  assert.ok(built && !built.unsupported, 'transform succeeds')
+  assert.ok(built.fragment.includes('uniform volumeSize: i32;'))
+  assert.ok(built.fragment.includes('uniform aspect: f32;'))
+  assert.ok(built.fragment.includes('let a = uniforms.volumeSize;'))
+  assert.ok(built.fragment.includes('let b = uniforms.aspect;'))
+  assert.equal(built.uniformTypes.volumeSize, 'int')
+  assert.equal(built.uniformTypes.aspect, 'float')
+  assert.ok(!built.fragment.includes('$'), 'no stray replacement token remains')
+})
+
 test('buildBabylonWGSLFragment rewrites only the fragment entry: helpers keep their returns', () => {
   const built = buildBabylonWGSLFragment(RAW_NOISE_LIKE, RAW_LAYOUT)
   assert.ok(built.fragment.includes('fn main(input: FragmentInputs) -> FragmentOutputs'))
@@ -160,9 +184,13 @@ test('every vendored bundle WGSL either repacks fully or is rejected with the st
         assert.ok(built, `transform returns a result for ${dir.name}/${f} ${prog}`)
         if (built.unsupported) {
           // The rejection must be justified: the source keeps a packed access the
-          // layout cannot name (dynamic indices or uncovered slots).
+          // layout cannot name (dynamic indices or uncovered slots), or a named
+          // array uniform buffer whose dynamic element reads have no Babylon
+          // leftover-uniform equivalent.
           const stripped = sh.wgsl.replace(/^\s*\/\/.*$/gm, '')
-          assert.match(stripped, /uniforms\s*\.\s*data\s*\[/, `${dir.name}/${f} ${prog} rejection is justified`)
+          const packed = /\b[A-Za-z_]\w*\s*\.\s*data\s*\[/.test(stripped)
+          const namedArray = /var<uniform>\s*\w+\s*:\s*array</.test(stripped)
+          assert.ok(packed || namedArray, `${dir.name}/${f} ${prog} rejection is justified`)
         } else {
           const codeOnly = built.fragment.split('\n').filter(l => !l.trim().startsWith('//')).join('\n')
           assert.ok(!/uniforms\s*\.\s*data/.test(codeOnly), `no packed refs remain in ${dir.name}/${f} ${prog}`)
