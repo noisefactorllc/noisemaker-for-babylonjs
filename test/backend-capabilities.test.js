@@ -141,6 +141,8 @@ function makeBackend (gl) {
   backend.engine = engine
   backend.gl = gl
   backend.textures = new Map()
+  backend._inFrame = false
+  backend._offFrameUploadBytes = 0
   backend.capabilities = {
     isMobile: false,
     floatBlend: true,
@@ -632,4 +634,68 @@ test('BabylonBackend _resolvePassViewportBox resolves dynamic and numeric viewpo
 
   // Authored viewport with x, y, width, height
   assert.deepEqual(backend._resolvePassViewportBox({ viewport: { x: 5, y: 15, width: 64, height: 64 } }), { x: 5, y: 15, w: 64, h: 64 })
+})
+
+test('off-frame external uploads flush immediately, drain past the 64 MiB budget, and reset on frame edges', () => {
+  class FlushCountingWebGL2 extends BudgetWebGL2 {
+    constructor () {
+      super({ maxDrawBuffers: 4, maxTextureSize: 8192, maxColorBytesPerSample: 32 })
+      this.flushes = 0
+      this.finishes = 0
+    }
+
+    flush () { this.flushes++ }
+    finish () { this.finishes++ }
+  }
+
+  const gl = new FlushCountingWebGL2()
+  const { backend } = makeBackend(gl)
+
+  class MockCanvas {
+    constructor (w, h) { this.width = w; this.height = h }
+  }
+  const prevCanvas = globalThis.OffscreenCanvas
+  globalThis.OffscreenCanvas = MockCanvas
+
+  try {
+    // An off-frame upload stays off the frame path: it flushes once and its
+    // RGBA8 byte count accrues toward the drain budget.
+    const small = backend.updateTextureFromSource('tex_small', new MockCanvas(10, 10))
+    assert.deepEqual(small, { width: 10, height: 10 })
+    assert.equal(gl.flushes, 1)
+    assert.equal(gl.finishes, 0)
+    assert.equal(backend._offFrameUploadBytes, 10 * 10 * 4)
+
+    // Inside beginFrame()/endFrame() nothing accrues and nothing flushes.
+    backend.beginFrame()
+    assert.equal(backend._inFrame, true)
+    backend.updateTextureFromSource('tex_frame', new MockCanvas(10, 10))
+    assert.equal(gl.flushes, 1)
+    assert.equal(backend._offFrameUploadBytes, 0)
+    backend.endFrame()
+    assert.equal(backend._inFrame, false)
+    assert.equal(backend._offFrameUploadBytes, 0)
+
+    // An upload whose RGBA8 bytes reach the budget forces one synchronous
+    // finish, resets the accrual, and flushes only again on the next upload.
+    const big = backend.updateTextureFromSource('tex_big', new MockCanvas(16384, 1024))
+    assert.deepEqual(big, { width: 16384, height: 1024 })
+    assert.equal(gl.finishes, 1)
+    assert.equal(gl.flushes, 1)
+    assert.equal(backend._offFrameUploadBytes, 0)
+    backend.updateTextureFromSource('tex_small2', new MockCanvas(10, 10))
+    assert.equal(gl.flushes, 2)
+    assert.equal(gl.finishes, 1)
+
+    // A refused frame (abortFrame) leaves the backend ready for the next one.
+    backend.beginFrame()
+    backend.abortFrame()
+    assert.equal(backend._inFrame, false)
+    assert.equal(backend._offFrameUploadBytes, 0)
+    backend.updateTextureFromSource('tex_small3', new MockCanvas(10, 10))
+    assert.equal(gl.flushes, 3)
+  } finally {
+    if (prevCanvas) globalThis.OffscreenCanvas = prevCanvas
+    else delete globalThis.OffscreenCanvas
+  }
 })

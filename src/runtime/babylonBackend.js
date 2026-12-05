@@ -25,6 +25,13 @@ import { Color4 } from '@babylonjs/core/Maths/math.color.js'
 import { BabylonFrameExportAdapter } from './babylonFrameExport.js'
 import { FrameExportQueue } from './frameExport.js'
 
+// Cumulative RGBA8 upload bytes permitted outside a beginFrame/endFrame pair
+// before forcing a synchronous GPU drain. Without a presenting frame, ANGLE
+// Metal retains staging buffers for queued texImage2D uploads until the command
+// buffer is submitted and retired; flushing every off-frame upload and draining
+// past this budget bounds GPU-process memory for any direct caller.
+const OFF_FRAME_UPLOAD_DRAIN_BYTES = 64 * 1024 * 1024
+
 // Minimal fullscreen vertex. We supply our OWN (instead of Babylon's default "postprocess"
 // vertex) because that one declares `uniform vec2 scale;`, which collides with effects that
 // have their own `scale` uniform ("Types of uniform 'scale' differ between VERTEX and FRAGMENT
@@ -208,6 +215,8 @@ export class BabylonBackend {
     this._mipDrawFbo = null
     this._rawFbos = new Map() // glTex → raw FBO for mipmapped-target pass rendering
     this._destroyed = false
+    this._inFrame = false
+    this._offFrameUploadBytes = 0
     // Queryable structured diagnostics for the historically-silent unknown-format
     // fallback and the missing-render-target warnings.
     this.diagnostics = new DiagnosticCollector()
@@ -676,6 +685,17 @@ export class BabylonBackend {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
       gl.bindTexture(gl.TEXTURE_2D, null)
       this.engine.resetTextureCache?.()
+    }
+
+    if (!this._inFrame) {
+      this._offFrameUploadBytes += width * height * 4
+      if (this._offFrameUploadBytes >= OFF_FRAME_UPLOAD_DRAIN_BYTES) {
+        this._offFrameUploadBytes = 0
+        if (typeof gl.finish === 'function') gl.finish()
+        else if (typeof gl.flush === 'function') gl.flush()
+      } else if (typeof gl.flush === 'function') {
+        gl.flush()
+      }
     }
 
     return { width, height }
@@ -1583,8 +1603,22 @@ export class BabylonBackend {
 
   // ---- frame lifecycle / present / readback ----------------------------------
 
-  beginFrame () { /* no-op: surfaces persist; EffectRenderer does not auto-clear */ }
-  endFrame () { /* no-op: engine flushes on readback */ }
+  beginFrame () {
+    this._inFrame = true
+    this._offFrameUploadBytes = 0
+    // Surfaces persist; EffectRenderer does not auto-clear.
+  }
+
+  endFrame () {
+    this._inFrame = false
+    this._offFrameUploadBytes = 0
+    // The engine flushes on readback.
+  }
+
+  abortFrame () {
+    this._inFrame = false
+    this._offFrameUploadBytes = 0
+  }
 
   present (textureId) {
     // Offscreen parity reads surfaces directly; on-screen presentation is a P4 concern.
@@ -1670,6 +1704,8 @@ export class BabylonBackend {
   destroy (options = {}) {
     if (this._destroyed) return
     this._destroyed = true
+    this._inFrame = false
+    this._offFrameUploadBytes = 0
     const { skipTextures = false, abandonRawResources = false } = options
 
     if (!skipTextures) {
