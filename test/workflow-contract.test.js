@@ -192,6 +192,7 @@ test('manual 2.x export-kit dispatch jobs run only on 2.x workflow_dispatch', ()
       assert.match(cond, /github\.ref\s*==\s*'refs\/heads\/2\.x'/)
       assert.ok(text.includes('ci.yml/runs'), `${name} job ${job} checks ci.yml gate runs`)
       assert.ok(text.includes('-f series=2.0'), `${name} job ${job} dispatches series 2.0`)
+      assert.ok(text.includes('-f engine_version='), `${name} job ${job} dispatches engine_version for cdn engineSource`)
     }
   }
 })
