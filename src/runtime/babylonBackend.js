@@ -23,6 +23,7 @@ import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage.js'
 import { Color4 } from '@babylonjs/core/Maths/math.color.js'
 import { BabylonFrameExportAdapter } from './babylonFrameExport.js'
 import { FrameExportQueue } from './frameExport.js'
+import { coerceDiscreteInt, canonicalizeFloat } from './discreteInt.js'
 
 // Minimal fullscreen vertex. We supply our OWN (instead of Babylon's default "postprocess"
 // vertex) because that one declares `uniform vec2 scale;`, which collides with effects that
@@ -1222,12 +1223,13 @@ export class BabylonBackend {
 
   _bindUniforms (pass, prog, effect, state) {
     const types = prog.uniformTypes
+    const truncateInt = Boolean(pass.legacy1x || state?.legacy1x)
     if (pass.uniforms) {
       for (const name in pass.uniforms) {
         if (!(name in types)) continue
         const v = pass.uniforms[name]
         if (v === undefined || v === null) continue
-        this._setUniform(effect, name, types[name], v)
+        this._setUniform(effect, name, types[name], v, truncateInt)
       }
     }
     if (state && state.globalUniforms) {
@@ -1236,35 +1238,74 @@ export class BabylonBackend {
         if (!(name in types)) continue
         const v = state.globalUniforms[name]
         if (v === undefined || v === null) continue
-        this._setUniform(effect, name, types[name], v)
+        this._setUniform(effect, name, types[name], v, truncateInt)
       }
     }
   }
 
-  _setUniform (effect, name, type, value) {
+  _setUniform (effect, name, type, value, truncateInt = false) {
     switch (type) {
       case 'float':
-        effect.setFloat(name, Array.isArray(value) ? value[0] : value)
+        effect.setFloat(name, canonicalizeFloat(Array.isArray(value) ? value[0] : value))
         break
       case 'int':
-        effect.setInt(name, typeof value === 'boolean' ? (value ? 1 : 0) : (value | 0))
+        effect.setInt(name, coerceDiscreteInt(value, { truncate: truncateInt, name }))
         break
+      case 'uint': {
+        const u = coerceDiscreteInt(value, { truncate: truncateInt, unsigned: true, name })
+        if (typeof effect.setUInt === 'function') effect.setUInt(name, u)
+        else effect.setInt(name, u)
+        break
+      }
+      case 'ivec2':
+      case 'uvec2': {
+        const unsigned = type === 'uvec2'
+        const a = Array.isArray(value) ? value : [value, value]
+        const x = coerceDiscreteInt(a[0] ?? 0, { truncate: truncateInt, unsigned, name })
+        const y = coerceDiscreteInt(a[1] ?? 0, { truncate: truncateInt, unsigned, name })
+        if (typeof effect.setInt2 === 'function') effect.setInt2(name, x, y)
+        else effect.setIntArray2?.(name, [x, y])
+        break
+      }
+      case 'ivec3':
+      case 'uvec3': {
+        const unsigned = type === 'uvec3'
+        const a = Array.isArray(value) ? value : [value, value, value]
+        const x = coerceDiscreteInt(a[0] ?? 0, { truncate: truncateInt, unsigned, name })
+        const y = coerceDiscreteInt(a[1] ?? 0, { truncate: truncateInt, unsigned, name })
+        const z = coerceDiscreteInt(a[2] ?? 0, { truncate: truncateInt, unsigned, name })
+        if (typeof effect.setInt3 === 'function') effect.setInt3(name, x, y, z)
+        else effect.setIntArray3?.(name, [x, y, z])
+        break
+      }
+      case 'ivec4':
+      case 'uvec4': {
+        const unsigned = type === 'uvec4'
+        const a = Array.isArray(value) ? value : [value, value, value, value]
+        const x = coerceDiscreteInt(a[0] ?? 0, { truncate: truncateInt, unsigned, name })
+        const y = coerceDiscreteInt(a[1] ?? 0, { truncate: truncateInt, unsigned, name })
+        const z = coerceDiscreteInt(a[2] ?? 0, { truncate: truncateInt, unsigned, name })
+        const w = coerceDiscreteInt(a[3] ?? 0, { truncate: truncateInt, unsigned, name })
+        if (typeof effect.setInt4 === 'function') effect.setInt4(name, x, y, z, w)
+        else effect.setIntArray4?.(name, [x, y, z, w])
+        break
+      }
       case 'bool':
-        effect.setBool(name, typeof value === 'boolean' ? value : !!value)
+        effect.setBool(name, typeof value === 'boolean' ? value : !!Math.round(value))
         break
       case 'vec2': {
         const a = Array.isArray(value) ? value : [value, value]
-        effect.setFloat2(name, a[0] ?? 0, a[1] ?? 0)
+        effect.setFloat2(name, canonicalizeFloat(a[0] ?? 0), canonicalizeFloat(a[1] ?? 0))
         break
       }
       case 'vec3': {
         const a = Array.isArray(value) ? value : [value, value, value]
-        effect.setFloat3(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0)
+        effect.setFloat3(name, canonicalizeFloat(a[0] ?? 0), canonicalizeFloat(a[1] ?? 0), canonicalizeFloat(a[2] ?? 0))
         break
       }
       case 'vec4': {
         const a = Array.isArray(value) ? value : [value, value, value, value]
-        effect.setFloat4(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 1)
+        effect.setFloat4(name, canonicalizeFloat(a[0] ?? 0), canonicalizeFloat(a[1] ?? 0), canonicalizeFloat(a[2] ?? 0), canonicalizeFloat(a[3] ?? 1))
         break
       }
       case 'mat3':
@@ -1276,9 +1317,8 @@ export class BabylonBackend {
         effect.setMatrix(name, value instanceof Float32Array ? value : new Float32Array(value))
         break
       default:
-        // ivecN / uintN / etc. — fall back to float-ish; extend as needed.
-        if (Array.isArray(value)) effect.setArray(name, value)
-        else effect.setFloat(name, value)
+        if (Array.isArray(value)) effect.setArray(name, canonicalizeFloat(value))
+        else effect.setFloat(name, canonicalizeFloat(value))
     }
   }
 
@@ -1338,7 +1378,9 @@ export class BabylonBackend {
   _normalizeLayout (layout) {
     if (Array.isArray(layout)) return layout
     const out = []
-    for (const [name, spec] of Object.entries(layout || {})) out.push({ name, slot: spec.slot, components: spec.components })
+    for (const [name, spec] of Object.entries(layout || {})) {
+      out.push({ name, slot: spec.slot, components: spec.components, type: spec.type })
+    }
     return out
   }
 
@@ -1376,6 +1418,16 @@ export class BabylonBackend {
     const view = this._packedView
     this._packedBytes.fill(0, 0, bufferSize)
     const co = { x: 0, y: 4, z: 8, w: 12 }
+    const writePacked = (offset, rawVal, entryType, entryName) => {
+      if (entryType === 'int' || entryType === 'i32') {
+        view.setInt32(offset, coerceDiscreteInt(rawVal, { name: entryName }), true)
+      } else if (entryType === 'uint' || entryType === 'u32') {
+        view.setUint32(offset, coerceDiscreteInt(rawVal, { unsigned: true, name: entryName }), true)
+      } else {
+        const numeric = typeof rawVal === 'boolean' ? (rawVal ? 1.0 : 0.0) : canonicalizeFloat(rawVal)
+        view.setFloat32(offset, numeric, true)
+      }
+    }
     for (const entry of layoutArray) {
       const value = this._resolveBlockAlias(entry.name, uniforms)
       if (value === undefined || value === null) continue
@@ -1383,14 +1435,15 @@ export class BabylonBackend {
       const comp = entry.components
       if (comp.length === 1) {
         const offset = slotOffset + co[comp]
-        if (typeof value === 'boolean') view.setFloat32(offset, value ? 1.0 : 0.0, true)
-        else if (typeof value === 'number') view.setFloat32(offset, value, true)
+        if (typeof value === 'boolean' || typeof value === 'number') writePacked(offset, value, entry.type, entry.name)
       } else {
         const offset = slotOffset + co[comp[0]]
         if (Array.isArray(value)) {
-          for (let i = 0; i < Math.min(value.length, comp.length); i++) view.setFloat32(offset + i * 4, value[i], true)
-        } else if (typeof value === 'number') {
-          view.setFloat32(offset, value, true)
+          for (let i = 0; i < Math.min(value.length, comp.length); i++) {
+            writePacked(offset + i * 4, value[i], entry.type, entry.name)
+          }
+        } else if (typeof value === 'number' || typeof value === 'boolean') {
+          writePacked(offset, value, entry.type, entry.name)
         }
       }
     }
