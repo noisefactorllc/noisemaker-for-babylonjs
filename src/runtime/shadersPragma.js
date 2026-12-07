@@ -26,15 +26,11 @@ export function extractShadersPragma (dsl, core = null) {
     if (!line) continue
     if (!sawSearch) {
       if (/^search\b/.test(line)) { sawSearch = true; continue }
-      if (/^shaders\b/.test(line)) {
-        const m = /^shaders\s+(\S+)$/.exec(line)
-        return m && SHADERS_PRAGMA_PATTERN.test(m[1]) ? m[1] : null
-      }
       return null
     }
-    if (/^(?:seed|gamut|camera)\b/.test(line)) continue
+    if (/^(?:seed|gamut|camera|migration)\b/.test(line)) continue
     if (/^shaders\b/.test(line)) {
-      const m = /^shaders\s+(\S+)$/.exec(line)
+      const m = /^shaders\s+(\S+?);*$/.exec(line)
       return m && SHADERS_PRAGMA_PATTERN.test(m[1]) ? m[1] : null
     }
     return null

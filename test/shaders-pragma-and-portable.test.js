@@ -21,8 +21,13 @@ test('shadersPragma parses all three 1.x precisions, resolves CDN/host sources, 
 
   assert.equal(extractShadersPragma('search synth\nshaders 1\nnoise().write(o0)'), '1')
   assert.equal(extractShadersPragma('search synth\nshaders 1.0\nnoise().write(o0)'), '1.0')
-  assert.equal(extractShadersPragma('search synth\nshaders 1.0.353\nnoise().write(o0)'), '1.0.353')
+  assert.equal(extractShadersPragma('search synth\nshaders 1.0.353;\nnoise().write(o0)'), '1.0.353')
+  assert.equal(extractShadersPragma('shaders 1\nsearch synth\nnoise().write(o0)'), null)
   assert.equal(extractShadersPragma('search synth\nnoise().write(o0)'), null)
+
+  const offlineOverlay = await import('../export-kit/overlay/shadersPragma.js')
+  assert.equal(offlineOverlay.DEFAULT_SHADERS_CDN_ORIGIN, null)
+  assert.throws(() => offlineOverlay.resolveShadersPragmaSource('1.0'), /offline export kit/i)
 
   const cdn = resolveShadersPragmaSource('1.0.353')
   assert.equal(cdn.manifestUrl, 'https://shaders.noisedeck.app/1.0.353/effects/manifest.json')

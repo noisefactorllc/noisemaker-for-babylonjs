@@ -24,6 +24,11 @@
       "file": "adapter/src/compiler/index.js",
       "with": "export-kit/overlay/compiler-index.js",
       "anchor": "export { exportFatGraph } from '../../tools/export-fat-graph.mjs'"
+    },
+    {
+      "file": "adapter/src/runtime/shadersPragma.js",
+      "with": "export-kit/overlay/shadersPragma.js",
+      "anchor": "export const DEFAULT_SHADERS_CDN_ORIGIN = 'https://shaders.noisedeck.app'"
     }
   ],
   "shaderLayout": {
