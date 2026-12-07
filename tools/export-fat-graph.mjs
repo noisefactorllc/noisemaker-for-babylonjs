@@ -17,6 +17,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { bootEngine } from '../vendor/engine.mjs'
+import { compileDslWithPragma } from '../src/runtime/shadersPragma.js'
 
 // Runtime graph -> JSON-serializable "fat graph": Map->object, keep program source, drop
 // volatile fields (compiledAt) and the allocations Map (the runtime executor ignores it).
@@ -53,9 +54,9 @@ function fatten (graph) {
   return fat
 }
 
-export async function exportFatGraph (dsl) {
-  const { compileGraph } = await bootEngine()
-  const graph = compileGraph(dsl)
+export async function exportFatGraph (dsl, options = {}) {
+  const { core, compileGraph } = await bootEngine()
+  const graph = await compileDslWithPragma(core || { compileGraph }, dsl, options)
   return fatten(graph)
 }
 

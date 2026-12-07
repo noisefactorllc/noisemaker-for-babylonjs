@@ -15,6 +15,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { applyUpstreamShaderPatches } from './upstream-shader-patches.mjs'
+import { buildRegistrationArgs, isStarterDefinition } from '../src/runtime/portableAdmission.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const VENDOR = join(HERE, 'noisemaker')
@@ -107,25 +108,7 @@ export async function bootEngine () {
     registerEffect(`${ns}/${eff}`, instance)
     registerEffect(`${ns}.${eff}`, instance)
 
-    const args = Object.entries(instance.globals || {}).map(([key, spec]) => {
-      let enumPath = spec.enum || spec.enumPath
-      if (spec.choices && !enumPath) {
-        enumPath = `${ns}.${func}.${key}`
-        allChoices[ns] = allChoices[ns] || {}
-        allChoices[ns][func] = allChoices[ns][func] || {}
-        allChoices[ns][func][key] = allChoices[ns][func][key] || {}
-        for (const [nm, val] of Object.entries(spec.choices)) {
-          if (typeof nm === 'string' && nm.endsWith(':')) continue
-          allChoices[ns][func][key][nm] = { type: 'Number', value: val }
-          const san = sanitizeEnumName ? sanitizeEnumName(nm) : nm
-          if (san && san !== nm) allChoices[ns][func][key][san] = { type: 'Number', value: val }
-        }
-      }
-      return {
-        name: key, type: spec.type === 'vec4' ? 'color' : spec.type, default: spec.default,
-        enum: enumPath, enumPath, min: spec.min, max: spec.max, uniform: spec.uniform, choices: spec.choices
-      }
-    })
+    const args = buildRegistrationArgs({ ns, func, globals: instance.globals, allChoices, sanitizeEnumName })
     if (registerOp) registerOp(`${ns}.${func}`, { name: func, args })
 
     // The reference's registerEffectWithRuntime also feeds instance.paramAliases into the lang's
@@ -137,15 +120,13 @@ export async function bootEngine () {
       ref.registerEffectWithRuntime({ namespace: ns, name: eff, instance })
     }
 
-    const isStarter = !((instance.passes || []).some(p =>
-      p.inputs && Object.values(p.inputs).some(v =>
-        ['inputTex', 'inputTex3d', 'src', 'o0', 'o1'].includes(v))))
+    const isStarter = isStarterDefinition(instance)
     if (isStarter && registerStarterOps) registerStarterOps([`${ns}.${func}`])
     if (instance.enums && mergeIntoEnums) await mergeIntoEnums(instance.enums)
   }
 
   if (mergeIntoEnums && Object.keys(allChoices).length) await mergeIntoEnums(allChoices)
 
-  _booted = { compileGraph, Pipeline, WebGL2Backend, Backend, CanvasRenderer, Effect, getEffect }
+  _booted = { core, compileGraph, Pipeline, WebGL2Backend, Backend, CanvasRenderer, Effect, getEffect }
   return _booted
 }
