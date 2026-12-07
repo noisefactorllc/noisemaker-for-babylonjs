@@ -130,3 +130,13 @@ test('NoisemakerRenderer exposes keyOf, stateKeysOf, and moveState forwarding to
   assert.equal(host.moveState('fromKey', 'toKey'), true)
   assert.deepEqual(moved, [['fromKey', 'toKey']])
 })
+
+test('_bindInputs skips internal __copySrc passes so copyTexture src binding is not overwritten', () => {
+  const backend = Object.create(BabylonBackend.prototype)
+  backend._defaultTexture = { id: 'default-black' }
+  const bound = []
+  const effect = { setTexture (name, tex) { bound.push([name, tex]) } }
+  const prog = { samplerSet: new Set(['src']) }
+  backend._bindInputs({ __copySrc: { id: 'real-src' }, __copyScale: [1, 1] }, prog, effect, {})
+  assert.deepEqual(bound, [], '__copySrc pass must keep its onApplyObservable src texture')
+})

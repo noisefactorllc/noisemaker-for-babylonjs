@@ -1032,9 +1032,11 @@ export class BabylonBackend {
     const effect = prog.wrapper.effect
     this.engine.enableEffect(prog.wrapper.drawWrapper)
     if (prog.wrapper.onApplyObservable) prog.wrapper.onApplyObservable.notifyObservers({})
-    this._bindInputs(pass, prog, effect, state)
-    this._bindUniforms(pass, prog, effect, state)
-    this._bindUniformBlocks(pass, prog, state)
+    if (!pass?.__copySrc) {
+      this._bindInputs(pass, prog, effect, state)
+      this._bindUniforms(pass, prog, effect, state)
+      this._bindUniformBlocks(pass, prog, state)
+    }
     this.effectRenderer.bindBuffers(effect)
     this.effectRenderer.draw()
   }
@@ -1227,6 +1229,7 @@ export class BabylonBackend {
   }
 
   _bindInputs (pass, prog, effect, state) {
+    if (!pass || pass.__copySrc) return
     const inputs = pass.inputs || {}
     for (const samplerName of prog.samplerSet) {
       if (samplerName in inputs) {
