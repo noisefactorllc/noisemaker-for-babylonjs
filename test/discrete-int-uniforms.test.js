@@ -28,7 +28,7 @@ function makeMockEffect () {
   }
 }
 
-test('BabylonBackend._setUniform rounds int/ivec/uint uniforms via Math.round, canonicalizes -0, and refuses |x| >= 2^24', () => {
+test('BabylonBackend._setUniform rounds int/ivec/uint uniforms via Math.round without draw-time throws and passes float -0 through', () => {
   const backend = makeMockBackend()
   const effect = makeMockEffect()
 
@@ -37,6 +37,7 @@ test('BabylonBackend._setUniform rounds int/ivec/uint uniforms via Math.round, c
   backend._setUniform(effect, 'negZero', 'int', -0.4)
   backend._setUniform(effect, 'maxInt', 'int', 16777215)
   backend._setUniform(effect, 'minInt', 'int', -16777215)
+  backend._setUniform(effect, 'largeFrame', 'int', 16777216)
   backend._setUniform(effect, 'grid', 'ivec2', [-2.5, 2.5])
   backend._setUniform(effect, 'mask', 'uint', 4.5)
   backend._setUniform(effect, 'legacyTrunc', 'int', 2.9, true)
@@ -49,26 +50,57 @@ test('BabylonBackend._setUniform rounds int/ivec/uint uniforms via Math.round, c
     ['setInt', 'negZero', 0],
     ['setInt', 'maxInt', 16777215],
     ['setInt', 'minInt', -16777215],
+    ['setInt', 'largeFrame', 16777216],
     ['setInt2', 'grid', -2, 3],
     ['setUInt', 'mask', 5],
     ['setInt', 'legacyTrunc', 2],
-    ['setFloat', 'gain', 0],
-    ['setFloat2', 'pair', 0, 1.5],
+    ['setFloat', 'gain', -0],
+    ['setFloat2', 'pair', -0, 1.5],
   ])
   assert.equal(Object.is(effect.calls[2][2], 0), true)
-  assert.equal(Object.is(effect.calls[8][2], 0), true)
-  assert.equal(Object.is(effect.calls[9][2], 0), true)
-
-  for (const bad of [16777216, -16777216, 16777215.5, -16777215.6, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
-    assert.throws(
-      () => backend._setUniform(effect, 'seed', 'int', bad),
-      /2\^24|finite|integer/i,
-      `expected rejection for seed=${bad}`,
-    )
-  }
+  assert.equal(Object.is(effect.calls[9][2], -0), true)
+  assert.equal(Object.is(effect.calls[10][2], -0), true)
 })
 
-test('BabylonBackend._packUniformsWithLayout packs int/i32, uint/u32, and canonicalized float slots', () => {
+test('BabylonBackend._bindUniforms derives legacy 1.x int truncation from state.graph.shaders with legacyRound exception', () => {
+  const backend = makeMockBackend()
+  const prog = {
+    uniformTypes: { seed: 'int', mode: 'int', frame: 'int' },
+  }
+  const pass = {
+    uniforms: { seed: 2.9, mode: 2.9 },
+    uniformSpecs: {
+      seed: { type: 'int' },
+      mode: { type: 'int', legacyRound: true },
+    },
+  }
+
+  // 2.x graph (no shaders pragma): Math.round for all int uniforms
+  const effect2x = makeMockEffect()
+  backend._bindUniforms(pass, prog, effect2x, {
+    graph: {},
+    globalUniforms: { frame: 16777220 },
+  })
+  assert.deepEqual(effect2x.calls, [
+    ['setInt', 'seed', 3],
+    ['setInt', 'mode', 3],
+    ['setInt', 'frame', 16777220],
+  ])
+
+  // Legacy 1.x graph (graph.shaders set): ToInt32 truncation except legacyRound
+  const effect1x = makeMockEffect()
+  backend._bindUniforms(pass, prog, effect1x, {
+    graph: { shaders: '1.0' },
+    globalUniforms: { frame: 4.9 },
+  })
+  assert.deepEqual(effect1x.calls, [
+    ['setInt', 'seed', 2],
+    ['setInt', 'mode', 3],
+    ['setInt', 'frame', 4],
+  ])
+})
+
+test('BabylonBackend._packUniformsWithLayout packs int/i32, uint/u32, and float slots without draw-time throws', () => {
   const backend = makeMockBackend()
   const layout = backend._normalizeLayout({
     count: { slot: 0, components: 'x', type: 'int' },
@@ -85,16 +117,10 @@ test('BabylonBackend._packUniformsWithLayout packs int/i32, uint/u32, and canoni
   assert.equal(view.getInt32(0, true), 3)
   assert.equal(view.getInt32(4, true), -2)
   assert.equal(view.getUint32(8, true), 8)
-  assert.equal(view.getUint32(12, true), 0)
+  assert.equal(Object.is(view.getFloat32(12, true), -0), true)
   assert.equal(view.getInt32(16, true), 0)
   assert.equal(view.getInt32(20, true), 4)
 
-  assert.throws(
-    () => backend._packUniformsWithLayout({ count: 16777216 }, layout),
-    /2\^24|integer/i,
-  )
-  assert.throws(
-    () => backend._packUniformsWithLayout({ count: 16777215.5 }, layout),
-    /2\^24|integer/i,
-  )
+  const large = backend._packUniformsWithLayout({ count: 16777216 }, layout)
+  assert.equal(new DataView(large.buffer, large.byteOffset, large.byteLength).getInt32(0, true), 16777216)
 })

@@ -36,9 +36,6 @@ export function validatePortableDefinition (definition, core = null) {
   if (definition.format === PORTABLE_FORMAT && definition.version !== PORTABLE_VERSION) {
     throw new TypeError(`Portable effect: unsupported format version "${definition.version}"; supported version is ${PORTABLE_VERSION}`)
   }
-  if (definition.format === undefined && definition.version !== undefined && definition.version !== PORTABLE_VERSION) {
-    throw new TypeError(`Portable effect: unsupported format version "${definition.version}"; supported version is ${PORTABLE_VERSION}`)
-  }
   const passes = Array.isArray(definition.passes)
     ? definition.passes
     : (definition.format === PORTABLE_FORMAT && isRecord(definition.passes)

@@ -1,5 +1,5 @@
 /**
- * Exact binary32 discrete integer coercion and -0 float canonicalization for
+ * Exact binary32 discrete integer coercion and binder-level rounding for
  * BabylonBackend uniform uploads and std140 UBO packing.
  */
 
@@ -25,6 +25,19 @@ export function coerceDiscreteInt (value, { truncate = false, unsigned = false, 
     return canonical >>> 0
   }
   return canonical
+}
+
+/**
+ * Binder-level integer uniform rounding mirroring WebGL2Backend._setUniform:
+ * never throws at draw time (refusal of non-finite / |x| >= 2^24 belongs to
+ * the validator), uses WebIDL ToInt32 truncation only under legacy 1.x shaders,
+ * otherwise rounds with JS Math.round and canonicalizes -0 to +0.
+ */
+export function roundDiscreteIntForUpload (value, { truncate = false, unsigned = false } = {}) {
+  if (typeof value === 'boolean') return value ? 1 : 0
+  const raw = truncate ? (value | 0) : Math.round(value)
+  const canonical = raw === 0 ? 0 : raw
+  return unsigned ? (canonical >>> 0) : canonical
 }
 
 export function canonicalizeFloat (value) {
