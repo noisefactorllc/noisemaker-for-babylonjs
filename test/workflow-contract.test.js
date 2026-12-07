@@ -22,6 +22,12 @@ const TEST_WORKFLOWS = ['ci.yml']
 const DISPATCH_TEST_WORKFLOWS = ['corpus.yml']
 // Workflows whose jobs release, notify or dispatch, and must run only for main.
 const RELEASE_WORKFLOWS = ['export-kit.yml']
+// Manual-only 2.x export-kit dispatch jobs: never triggered by push, schedule,
+// or workflow_run, gated on refs/heads/2.x + workflow_dispatch + ci.yml full
+// run, and pinned to series=2.0.
+const MANUAL_2X_DISPATCH_JOBS = {
+  'export-kit.yml': ['dispatch-2x']
+}
 
 const MAIN_ONLY_CONDITIONS = [
   /github\.ref\s*==\s*'refs\/heads\/main'/,
@@ -165,13 +171,30 @@ for (const name of DISPATCH_TEST_WORKFLOWS) {
 
 for (const name of RELEASE_WORKFLOWS) {
   test(`every release, notice or dispatch job of ${name} runs only for main`, () => {
-    const found = jobs(name)
-    assert.ok(Object.keys(found).length > 0, `${name} has no jobs`)
-    for (const [job, condition] of Object.entries(found)) {
+    const manual2x = new Set(MANUAL_2X_DISPATCH_JOBS[name] ?? [])
+    const found = Object.entries(jobs(name)).filter(([job]) => !manual2x.has(job))
+    assert.ok(found.length > 0, `${name} has no main-only release jobs`)
+    for (const [job, condition] of found) {
       assert.ok(runsOnlyForMain(name, condition), `${name} job ${job} can run outside main`)
     }
   })
 }
+
+test('manual 2.x export-kit dispatch jobs run only on 2.x workflow_dispatch', () => {
+  for (const [name, jobNames] of Object.entries(MANUAL_2X_DISPATCH_JOBS)) {
+    const found = jobs(name)
+    const text = readFileSync(WORKFLOWS + name, 'utf8')
+    for (const job of jobNames) {
+      assert.ok(job in found, `${name} has no job ${job}`)
+      const cond = found[job]
+      assert.ok(!cond.includes('||'), `${name} job ${job} condition has alternative: ${cond}`)
+      assert.match(cond, /github\.event_name\s*==\s*'workflow_dispatch'/)
+      assert.match(cond, /github\.ref\s*==\s*'refs\/heads\/2\.x'/)
+      assert.ok(text.includes('ci.yml/runs'), `${name} job ${job} checks ci.yml gate runs`)
+      assert.ok(text.includes('-f series=2.0'), `${name} job ${job} dispatches series 2.0`)
+    }
+  }
+})
 
 test('the contract reader finds every workflow trigger and job', () => {
   for (const name of [...TEST_WORKFLOWS, ...DISPATCH_TEST_WORKFLOWS, ...RELEASE_WORKFLOWS]) {
@@ -179,6 +202,7 @@ test('the contract reader finds every workflow trigger and job', () => {
     assert.ok(Object.keys(jobs(name)).length > 0, `no jobs read from ${name}`)
   }
   assert.ok('dispatch' in jobs('export-kit.yml'))
+  assert.ok('dispatch-2x' in jobs('export-kit.yml'))
   assert.ok('push' in triggers('ci.yml'))
   assert.ok('suite' in jobs('ci.yml'))
   assert.ok('workflow_run' in triggers('export-kit.yml'))
