@@ -172,6 +172,9 @@ function ensureVersion (src) {
   return '#version 300 es\nprecision highp float;\nprecision highp int;\n' + src.replace(/^[ \t]*#version[^\n]*$/m, '')
 }
 
+// Scope suffix added by the expander (`_chain_N` or element-id `_id_<key>@<op>`).
+const UNSCOPED_STATE_SUFFIX = /(?:_chain_\d+|_id_.+)$/
+
 // parseGlobalName — verbatim from webgl2.js (global_<name> and camelCase global<Name>).
 function parseGlobalName (texId) {
   if (typeof texId !== 'string') return null
@@ -697,6 +700,16 @@ export class BabylonBackend {
     this._bindPass = null
   }
 
+  // Move a texture record to a new key (mirrors reference webgl2.moveTexture).
+  moveTexture (fromId, toId) {
+    const rec = this.textures.get(fromId)
+    if (!rec || fromId === toId) return false
+    if (this.textures.has(toId)) this.destroyTexture(toId)
+    this.textures.set(toId, rec)
+    this.textures.delete(fromId)
+    return true
+  }
+
   _buildCopyWrapper () {
     // gl_FragCoord texelFetch copy at level 0 with the src/dst ratio — the exact
     // webgl2.js blitFramebuffer NEAREST mapping for 1:1 AND size-changing copies
@@ -1151,9 +1164,9 @@ export class BabylonBackend {
     }
     if (count === 'input' || count === 'auto') {
       const meshId = pass.inputs?.meshPositions || pass.inputs?.inputTex
-      // Same scoped→unscoped chain fallback as input binding (webgl2.js:1220).
+      // Same scoped→unscoped chain/element-id fallback as input binding (webgl2.js).
       const rec = (meshId && this.textures.get(meshId)) ||
-        (meshId && this.textures.get(String(meshId).replace(/_chain_\d+$/, ''))) ||
+        (meshId && this.textures.get(String(meshId).replace(UNSCOPED_STATE_SUFFIX, ''))) ||
         this.textures.get(this._resolveOutputId(meshId, state))
       const w = rec?.width; const h = rec?.height
       count = (w && h) ? w * h : 3
@@ -1199,10 +1212,10 @@ export class BabylonBackend {
     if (gname) {
       let rec = this.textures.get(texId) // scoped id first (e.g. global_mesh0_positions_chain_0)
       if (rec) return rec.thin
-      // Chain-scope fallback (mirrors webgl2.bindTextures): the expander adds `_chain_N` suffixes,
-      // but externally/host-uploaded shared resources (mesh geometry) are stored under the
-      // unscoped base id (global_mesh0_positions). Strip the suffix and retry.
-      const unscoped = texId.replace(/_chain_\d+$/, '')
+      // Scope fallback (mirrors webgl2.bindTextures): the expander adds `_chain_N` or
+      // `_id_<key>@<op>` suffixes, while externally/host-uploaded shared resources (mesh
+      // geometry) are stored under the unscoped base id (global_mesh0_positions).
+      const unscoped = texId.replace(UNSCOPED_STATE_SUFFIX, '')
       if (unscoped !== texId) { rec = this.textures.get(unscoped); if (rec) return rec.thin }
       const surf = state.surfaces?.[gname]
       if (surf && surf.thin) return surf.thin
@@ -1214,10 +1227,13 @@ export class BabylonBackend {
   }
 
   _bindInputs (pass, prog, effect, state) {
-    if (!pass.inputs) return
-    for (const [samplerName, texId] of Object.entries(pass.inputs)) {
-      if (!prog.samplerSet.has(samplerName)) continue
-      effect.setTexture(samplerName, this._resolveInput(texId, state))
+    const inputs = pass.inputs || {}
+    for (const samplerName of prog.samplerSet) {
+      if (samplerName in inputs) {
+        effect.setTexture(samplerName, this._resolveInput(inputs[samplerName], state))
+      } else if (this._defaultTexture) {
+        effect.setTexture(samplerName, this._defaultTexture)
+      }
     }
   }
 

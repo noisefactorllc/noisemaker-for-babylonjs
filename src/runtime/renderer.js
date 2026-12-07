@@ -11,7 +11,7 @@ import { BabylonBackend } from './babylonBackend.js'
 
 // Fat graph (tools/export-fat-graph.mjs) -> the runtime graph shape Pipeline consumes.
 export function reconstructGraph (fat) {
-  return {
+  const graph = {
     id: fat.id,
     source: fat.source,
     renderSurface: fat.renderSurface,
@@ -20,6 +20,11 @@ export function reconstructGraph (fat) {
     textures: new Map(Object.entries(fat.textures || {})),
     allocations: new Map()
   }
+  if (fat.shaders !== undefined) graph.shaders = fat.shaders
+  if (fat.elementKeys !== undefined) graph.elementKeys = fat.elementKeys
+  if (fat.stepStateKeys !== undefined) graph.stepStateKeys = fat.stepStateKeys
+  if (fat.mediaSteps !== undefined) graph.mediaSteps = fat.mediaSteps
+  return graph
 }
 
 export class NoisemakerRenderer {
@@ -275,6 +280,26 @@ export class NoisemakerRenderer {
 
   /** Inject/override a DSL/effect uniform at runtime (oscillators, params, …). */
   setUniform (name, value) { this.pipeline?.setUniform?.(name, value) }
+
+  /** State key for one named resource of a keyed (`_id:`) element, or null. */
+  keyOf (elementId, name) {
+    const keys = this.pipeline?.graph?.elementKeys
+    if (!keys || !Object.hasOwn(keys, elementId)) return null
+    const state = keys[elementId]?.state
+    return state && Object.hasOwn(state, name) ? state[name] : null
+  }
+
+  /** Own state keys for one compiled step index (`step.temp`), or null. */
+  stateKeysOf (stepIndex) {
+    const keys = this.pipeline?.graph?.stepStateKeys
+    if (!keys || !Object.hasOwn(keys, stepIndex)) return null
+    return { ...keys[stepIndex].state }
+  }
+
+  /** Move live state from one key to another in the running pipeline. */
+  moveState (fromKey, toKey) {
+    return this.pipeline?.moveState?.(fromKey, toKey) ?? false
+  }
 
   /** Resize the render + output to a new square size. */
   resize (size) {

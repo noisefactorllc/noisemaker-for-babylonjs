@@ -38,7 +38,7 @@ function fatten (graph) {
     }
   }
 
-  return {
+  const fat = {
     id: graph.id,
     source: graph.source,
     renderSurface: graph.renderSurface ?? null,
@@ -46,6 +46,11 @@ function fatten (graph) {
     textures,
     programs
   }
+  if (graph.shaders !== undefined) fat.shaders = graph.shaders
+  if (graph.elementKeys !== undefined) fat.elementKeys = graph.elementKeys
+  if (graph.stepStateKeys !== undefined) fat.stepStateKeys = graph.stepStateKeys
+  if (graph.mediaSteps !== undefined) fat.mediaSteps = graph.mediaSteps
+  return fat
 }
 
 export async function exportFatGraph (dsl) {
