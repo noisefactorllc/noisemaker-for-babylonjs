@@ -117,16 +117,57 @@ test('validatePortableDefinition refuses unsupported format/version fail-closed 
     format: PORTABLE_FORMAT,
     version: 2,
     func: 'customV2',
-    tiling: 'supported',
+    tiling: 'exact',
     samplingRadius: 0,
-    loopLevel: 'frame',
-    cooperatingGroups: [{ group: 'particle', role: 'emitter', resources: ['global_xyz'] }],
+    loopLevel: 'exact',
+    cooperatingGroups: [{ group: 'particle', role: 'owner', resources: { global_xyz: 'write' } }],
     includes: ['shared/hash.glsl'],
     passes: { main: { program: 'main', inputs: {}, outputs: { color: 'outputTex' } } },
   })
   assert.equal(Array.isArray(normalized.passes), true)
   assert.equal(normalized.passes[0].name, 'main')
-  assert.equal(normalized.tiling, 'supported')
+  assert.equal(normalized.tiling, 'exact')
+
+  const overlapNorm = validatePortableDefinition({
+    format: PORTABLE_FORMAT,
+    version: 2,
+    func: 'overlapV2',
+    tiling: 'overlap',
+    samplingRadius: { max: [{ px: 4, renderScale: true }, { param: 'radius', scale: 1.5, min: 0, max: 16 }] },
+    loopLevel: 'noise',
+    globals: { radius: { type: 'float', default: 2 } },
+    passes: { main: { program: 'main', inputs: {}, outputs: { color: 'outputTex' } } },
+  })
+  assert.equal(overlapNorm.tiling, 'overlap')
+  assert.equal(overlapNorm.loopLevel, 'noise')
+
+  const noneNorm = validatePortableDefinition({
+    format: PORTABLE_FORMAT,
+    version: 2,
+    func: 'noneV2',
+    tiling: 'none',
+    tilingReason: 'reads frame history',
+    passes: { main: { program: 'main', inputs: {}, outputs: { color: 'outputTex' } } },
+  })
+  assert.equal(noneNorm.tiling, 'none')
+
+  for (const badDef of [
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'supported', passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'overlap', passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'overlap', samplingRadius: 1, tilingReason: 'forbidden', passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'overlap', samplingRadius: -1, passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'overlap', samplingRadius: {}, passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'overlap', globals: { r: { type: 'float', default: 1 } }, samplingRadius: { param: 'missing' }, passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'overlap', samplingRadius: { max: [] }, passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'exact', samplingRadius: 2, passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'exact', tilingReason: 'forbidden', passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'none', passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, tiling: 'none', tilingReason: 'stateful', samplingRadius: 1, passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, samplingRadius: 1, passes: [] },
+    { format: PORTABLE_FORMAT, version: 2, loopLevel: 'frame', passes: [] },
+  ]) {
+    assert.throws(() => validatePortableDefinition(badDef), TypeError)
+  }
 
   const allChoices = {}
   const args = buildRegistrationArgs({
@@ -134,14 +175,14 @@ test('validatePortableDefinition refuses unsupported format/version fail-closed 
     func: 'metaTest',
     globals: {
       seedOffset: { type: 'int', default: 1, inheritsSeed: true },
-      overlay: { type: 'surface', default: 'none', unset: 'transparent', ui: { category: 'input' } },
+      overlay: { type: 'surface', default: 'none', unset: 'black', ui: { category: 'input', control: 'surface' } },
       mode: { type: 'int', default: 0, displayOrder: ['b', 'a'], choices: { a: 0, b: 1 } },
     },
     allChoices,
   })
   assert.equal(args.find((a) => a.name === 'seedOffset').inheritsSeed, true)
-  assert.equal(args.find((a) => a.name === 'overlay').unset, 'transparent')
-  assert.deepEqual(args.find((a) => a.name === 'overlay').ui, { category: 'input' })
+  assert.equal(args.find((a) => a.name === 'overlay').unset, 'black')
+  assert.deepEqual(args.find((a) => a.name === 'overlay').ui, { category: 'input', control: 'surface' })
   assert.deepEqual(args.find((a) => a.name === 'mode').displayOrder, ['b', 'a'])
 
   assert.equal(isStarterDefinition({ starter: true, passes: [{ inputs: { src: 'inputTex' } }] }), true)
@@ -151,4 +192,6 @@ test('validatePortableDefinition refuses unsupported format/version fail-closed 
   assert.equal(isStarterDefinition({ passes: [{ inputs: { s: 'feedback' } }] }), true)
   assert.equal(isStarterDefinition({ starter: false, passes: [{ inputs: { s: 'selfTex' } }] }), false)
   assert.equal(isStarterDefinition({ passes: [{ inputs: {} }] }), true)
+  assert.equal(isStarterDefinition({ passes: { main: { inputs: { s: 'selfTex' } } } }), true)
+  assert.equal(isStarterDefinition({ passes: { main: { inputs: { g: 'inputGeo' } } } }), false)
 })
