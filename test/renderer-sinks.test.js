@@ -725,3 +725,256 @@ test('a repeated WebGPU device-loss notification is handled once', async () => {
   ])
   engine.dispose()
 })
+test('NoisemakerRenderer.loadGraph preserves _fatGraph and _loadOptions on failure so context-loss recovery rebuilds active graph', async () => {
+  const lost = new FakeObservable()
+  const restored = new FakeObservable()
+  const engine = new NullEngine()
+  engine.onContextLostObservable = lost
+  engine.onContextRestoredObservable = restored
+
+  const goodGraph = { id: 'good', textures: {} }
+  const badGraph = { id: 'bad', textures: {} }
+  const events = []
+  const errors = []
+  let finishRestore
+  const restoredPromise = new Promise(resolve => { finishRestore = resolve })
+
+  class FailingOnBadPipeline {
+    constructor (graph, backend, opts) {
+      this.graph = graph
+      this.backend = backend
+      this.opts = opts
+    }
+    async init (width, height) {
+      this.width = width
+      this.height = height
+      if (this.graph.id === 'bad') throw new Error('bad graph init failed')
+    }
+    dispose (options = {}) {
+      if (!options.backendLost) this.backend?.destroy?.()
+      this.backend = null
+    }
+  }
+
+  const renderer = new NoisemakerRenderer(engine, {
+    Pipeline: FailingOnBadPipeline,
+    onContextLost: () => events.push('lost'),
+    onContextRestored: () => { events.push('restored'); finishRestore() },
+    onError: (err) => errors.push(err)
+  })
+
+  try {
+    await renderer.loadGraph(goodGraph, { size: 64 })
+    const activePipeline = renderer.pipeline
+
+    await assert.rejects(
+      () => renderer.loadGraph(badGraph, { size: 128 }),
+      /bad graph init failed/
+    )
+    assert.equal(renderer.pipeline, activePipeline)
+    assert.equal(renderer._fatGraph, goodGraph)
+    assert.deepEqual(renderer._loadOptions, { size: 64 })
+
+    lost.notify()
+    restored.notify()
+    await restoredPromise
+
+    assert.ok(renderer.pipeline !== null)
+    assert.equal(renderer.pipeline.graph.id, 'good')
+    assert.equal(renderer.pipeline.width, 64)
+    assert.deepEqual(errors, [])
+    assert.deepEqual(events, ['lost', 'restored'])
+  } finally {
+    renderer.dispose()
+    engine.dispose()
+  }
+})
+test('NoisemakerRenderer restores an interrupted initial loadGraph on context restoration', async () => {
+  const lost = new FakeObservable()
+  const restored = new FakeObservable()
+  const engine = new NullEngine()
+  engine.onContextLostObservable = lost
+  engine.onContextRestoredObservable = restored
+
+  const firstGraph = { id: 'first', textures: {} }
+  const errors = []
+  let releaseFirstInit
+  const firstInitGate = new Promise(resolve => { releaseFirstInit = resolve })
+  let initCalls = 0
+  let finishRestore
+  const restoredPromise = new Promise(resolve => { finishRestore = resolve })
+
+  class DeferredFirstPipeline {
+    constructor (graph, backend, opts) {
+      this.graph = graph
+      this.backend = backend
+      this.opts = opts
+    }
+    async init (width, height) {
+      this.width = width
+      this.height = height
+      initCalls++
+      if (initCalls === 1) await firstInitGate
+    }
+    dispose (options = {}) {
+      if (!options.backendLost) this.backend?.destroy?.()
+      this.backend = null
+    }
+  }
+
+  const renderer = new NoisemakerRenderer(engine, {
+    Pipeline: DeferredFirstPipeline,
+    onContextRestored: () => finishRestore(),
+    onError: (err) => errors.push(err)
+  })
+
+  try {
+    const initialLoad = renderer.loadGraph(firstGraph, { size: 64 })
+    lost.notify()
+    restored.notify()
+    await restoredPromise
+
+    assert.ok(renderer.pipeline !== null)
+    assert.equal(renderer.pipeline.graph.id, 'first')
+    assert.equal(renderer._fatGraph, firstGraph)
+    assert.equal(initCalls, 2)
+    assert.deepEqual(errors, [])
+
+    releaseFirstInit()
+    const initialResult = await initialLoad
+    assert.equal(initialResult, null)
+    assert.ok(renderer.pipeline !== null)
+    assert.equal(renderer.pipeline.graph.id, 'first')
+  } finally {
+    renderer.dispose()
+    engine.dispose()
+  }
+})
+test('NoisemakerRenderer.renderCubemap does not allocate or retain a cube texture when disposed during await', async () => {
+  let resolveFaces
+  const facesPromise = new Promise(resolve => { resolveFaces = resolve })
+  let createdCubes = 0
+  const engine = {
+    createRawCubeTexture () {
+      createdCubes++
+      return { id: createdCubes, dispose () {} }
+    }
+  }
+  const renderer = new NoisemakerRenderer(engine, {})
+  renderer.pipeline = {
+    renderCubemap: () => facesPromise,
+    dispose () {}
+  }
+
+  const pending = renderer.renderCubemap({ size: 4 })
+  renderer.dispose()
+  resolveFaces(Array.from({ length: 6 }, () => ({ width: 4, height: 4, data: new Uint8Array(64) })))
+  const result = await pending
+
+  assert.equal(result, null)
+  assert.equal(createdCubes, 0)
+  assert.equal(renderer.cubeInternalTexture, null)
+})
+
+test('NoisemakerRenderer.renderCubemap does not allocate a cube texture when context is lost during await', async () => {
+  let resolveFaces
+  const facesPromise = new Promise(resolve => { resolveFaces = resolve })
+  let createdCubes = 0
+  const lost = new FakeObservable()
+  const restored = new FakeObservable()
+  const engine = {
+    onContextLostObservable: lost,
+    onContextRestoredObservable: restored,
+    createRawCubeTexture () {
+      createdCubes++
+      return { id: createdCubes, dispose () {} }
+    }
+  }
+  const renderer = new NoisemakerRenderer(engine, {})
+  renderer.pipeline = {
+    renderCubemap: () => facesPromise,
+    dispose () {}
+  }
+
+  const pending = renderer.renderCubemap({ size: 4 })
+  lost.notify()
+  resolveFaces(Array.from({ length: 6 }, () => ({ width: 4, height: 4, data: new Uint8Array(64) })))
+  const result = await pending
+
+  assert.equal(result, null)
+  assert.equal(createdCubes, 0)
+  assert.equal(renderer.cubeInternalTexture, null)
+  renderer.dispose()
+})
+
+test('BabylonBackend.destroy({ abandonRawResources: true }) clears _rawFbos without deleting raw framebuffers', () => {
+  const { gl, backend } = makeBackend()
+  backend._destroyed = false
+  backend.programs = new Map()
+  backend.uniformBuffers = new Map()
+  backend._mrtFbos = new Map()
+  backend._depthRBs = new Map()
+  const activeGlTex = backend._glTexOf(backend.textures.get('source'))
+  const orphanGlTex = { kind: 'orphan-texture' }
+  backend._rawFbos = new Map([
+    [activeGlTex, { kind: 'fbo-active' }],
+    [orphanGlTex, { kind: 'fbo-orphan' }]
+  ])
+
+  backend.destroy({ abandonRawResources: true })
+
+  assert.equal(backend._rawFbos.size, 0)
+  assert.equal(gl.calls.filter(call => call[0] === 'deleteFramebuffer').length, 0)
+})
+
+test('BabylonFrameExportAdapter.createSlot cleans up GPU resources and _slotCount when wipeCaches throws', () => {
+  const { gl, backend } = makeBackend()
+  const resetErr = new Error('wipeCaches failed')
+  backend.engine = {
+    wipeCaches () {
+      gl._call('wipeCaches')
+      throw resetErr
+    }
+  }
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  assert.throws(() => queue.configure(DESCRIPTOR), (err) => err === resetErr)
+
+  const count = (name) => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('deleteTexture'), count('createTexture'))
+  assert.equal(count('deleteFramebuffer'), count('createFramebuffer'))
+  assert.equal(count('deleteBuffer'), count('createBuffer'))
+  assert.equal(count('deleteProgram'), count('createProgram'))
+  assert.equal(queue.adapter._slotCount, 0)
+  assert.equal(queue.adapter._program, null)
+})
+
+test('BabylonFrameExportAdapter.destroySlot finishes deleting remaining resources and program when deleteBuffer throws', () => {
+  const { gl, backend } = makeBackend()
+  const deleteErr = new Error('deleteBuffer failed')
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  queue.configure(DESCRIPTOR)
+  const firstSlot = queue._slots[0].adapterSlot
+  const lastSlot = queue._slots[1].adapterSlot
+  queue.adapter.destroySlot(firstSlot)
+
+  const origDeleteBuffer = gl.deleteBuffer.bind(gl)
+  gl.deleteBuffer = (...args) => {
+    origDeleteBuffer(...args)
+    throw deleteErr
+  }
+
+  assert.throws(() => queue.adapter.destroySlot(lastSlot), (err) => err === deleteErr)
+
+  const count = (name) => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('deleteBuffer'), 2)
+  assert.equal(count('deleteFramebuffer'), 2)
+  assert.equal(count('deleteTexture'), 2)
+  assert.equal(count('deleteProgram'), 1)
+  assert.equal(queue.adapter._slotCount, 0)
+  assert.equal(queue.adapter._program, null)
+  assert.equal(lastSlot.registered, false)
+  assert.equal(lastSlot.pbo, null)
+  assert.equal(lastSlot.framebuffer, null)
+  assert.equal(lastSlot.texture, null)
+  assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'))
+})

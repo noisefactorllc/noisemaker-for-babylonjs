@@ -699,3 +699,92 @@ test('off-frame external uploads flush immediately, drain past the 64 MiB budget
     else delete globalThis.OffscreenCanvas
   }
 })
+test('BabylonBackend.createTexture disposes previous texture resources when overwriting an existing id', () => {
+  const created = []
+  const rtwDisposed = []
+  const internalDisposed = new Set()
+  const backend = Object.create(BabylonBackend.prototype)
+  backend.textures = new Map()
+  backend.programs = new Map()
+  backend.uniformBuffers = new Map()
+  backend._clearRtw = () => {}
+  backend.gl = { TEXTURE_2D: 0x0de1, RGBA: 0x1908, FLOAT: 0x1406, bindTexture: () => {}, texSubImage2D: () => {} }
+  const engine = {
+    resetTextureCache: () => {},
+    createRenderTargetTexture: () => {
+      const id = created.length + 1
+      created.push(id)
+      const internal = {
+        getEngine: () => engine,
+        incrementReferences: () => {},
+        _hardwareTexture: { underlyingResource: { id } },
+        dispose: () => { internalDisposed.add(id) }
+      }
+      return {
+        texture: internal,
+        dispose: () => { rtwDisposed.push(id) }
+      }
+    }
+  }
+  backend.engine = engine
+
+  backend.createTexture('shared', { width: 8, height: 8, format: 'rgba16f' })
+  assert.deepEqual(rtwDisposed, [])
+  assert.deepEqual([...internalDisposed], [])
+
+  backend.createTexture('shared', { width: 16, height: 16, format: 'rgba16f' })
+  assert.deepEqual(rtwDisposed, [1])
+  assert.deepEqual([...internalDisposed], [1])
+
+  backend.destroy()
+  assert.deepEqual(rtwDisposed, [1, 2])
+  assert.deepEqual([...internalDisposed], [1, 2])
+})
+
+test('BabylonBackend.uploadDataTexture and uploadMeshData dispose replaced textures on resize with 0 leaks after destroy', () => {
+  const created = []
+  const rtwDisposed = []
+  const internalDisposed = new Set()
+  const backend = Object.create(BabylonBackend.prototype)
+  backend.textures = new Map()
+  backend.programs = new Map()
+  backend.uniformBuffers = new Map()
+  backend._clearRtw = () => {}
+  backend.gl = { TEXTURE_2D: 0x0de1, RGBA: 0x1908, FLOAT: 0x1406, bindTexture: () => {}, texSubImage2D: () => {} }
+  const engine = {
+    resetTextureCache: () => {},
+    createRenderTargetTexture: () => {
+      const id = created.length + 1
+      created.push(id)
+      const internal = {
+        getEngine: () => engine,
+        incrementReferences: () => {},
+        _hardwareTexture: { underlyingResource: { id } },
+        dispose: () => { internalDisposed.add(id) }
+      }
+      return {
+        texture: internal,
+        dispose: () => { rtwDisposed.push(id) }
+      }
+    }
+  }
+  backend.engine = engine
+
+  backend.uploadDataTexture('midiNoteGrid', new Float32Array(16), 2, 2)
+  assert.deepEqual(rtwDisposed, [])
+  backend.uploadDataTexture('midiNoteGrid', new Float32Array(64), 4, 4)
+  assert.deepEqual(rtwDisposed, [1], 'resized uploadDataTexture must dispose replaced texture immediately')
+
+  const data1 = new Float32Array(16)
+  const data2 = new Float32Array(64)
+  backend.uploadMeshData('mesh0', data1, data1, data1, 2, 2, 4)
+  assert.deepEqual(rtwDisposed, [1])
+  backend.uploadMeshData('mesh0', data2, data2, data2, 4, 4, 16)
+  assert.deepEqual(rtwDisposed, [1, 3, 4, 5], 'resized uploadMeshData must dispose all three replaced mesh textures immediately')
+
+  backend.destroy()
+  const leakedRtw = created.filter((id) => !rtwDisposed.includes(id))
+  const leakedInternal = created.filter((id) => !internalDisposed.has(id))
+  assert.deepEqual(leakedRtw, [], `leaked rtw ids: ${JSON.stringify(leakedRtw)}`)
+  assert.deepEqual(leakedInternal, [], `leaked internal texture ids: ${JSON.stringify(leakedInternal)}`)
+})

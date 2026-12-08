@@ -40,9 +40,11 @@ export class NoisemakerRenderer {
     this._time = 0
     this._fatGraph = null
     this._loadOptions = {}
+    this._pendingInitialLoad = null
     this._isContextLost = false
     this._disposed = false
     this._lifecycleGeneration = 0
+    this._resizeGeneration = 0
     this._lastBackendInvalidationGeneration = -1
     this._invalidatedBackends = new Set()
     this._onContextLost = options.onContextLost || null
@@ -60,14 +62,17 @@ export class NoisemakerRenderer {
     if (this._disposed) throw new Error('NoisemakerRenderer is disposed')
     if (fatGraph._isScene || fatGraph.sceneIR) throw new Error('Babylon.js requires an effect graph.')
     const generation = this._advanceLifecycle()
-    this._fatGraph = fatGraph
-    this._loadOptions = { ...opts }
-    return this._loadGraph(fatGraph, opts, generation)
+    const loadOptions = { ...opts }
+    this._pendingInitialLoad = this._fatGraph
+      ? null
+      : { fatGraph, opts: loadOptions, resizeGeneration: this._resizeGeneration }
+    return this._loadGraph(fatGraph, loadOptions, generation)
   }
 
   /** @private Build a fresh backend/pipeline without exposing a partially initialized result. */
   async _loadGraph (fatGraph, opts = {}, generation = this._lifecycleGeneration) {
     const size = opts.size || this.size
+    const resizeGeneration = this._resizeGeneration
     let effectiveSize = size
     const backend = new BabylonBackend(this.engine)
     const graph = reconstructGraph(fatGraph)
@@ -83,7 +88,9 @@ export class NoisemakerRenderer {
         this._disposeStalePipeline(pipeline, generation)
         return null
       }
-      effectiveSize = this._loadOptions.size || this.size
+      if (this._resizeGeneration !== resizeGeneration) {
+        effectiveSize = this.size
+      }
       if (effectiveSize !== size) pipeline.resize?.(effectiveSize, effectiveSize)
       backend.createTexture(this._outId, {
         width: effectiveSize, height: effectiveSize, format: 'rgba16f', usage: ['render', 'sample']
@@ -91,6 +98,7 @@ export class NoisemakerRenderer {
     } catch (error) {
       this._disposeStalePipeline(pipeline, generation)
       if (!this._isLifecycleCurrent(generation) || this._isContextLost || this._disposed) return null
+      this._pendingInitialLoad = null
       throw error
     }
 
@@ -101,6 +109,11 @@ export class NoisemakerRenderer {
 
     const previousPipeline = this.pipeline
     this.size = effectiveSize
+    this._fatGraph = fatGraph
+    this._loadOptions = this._resizeGeneration !== resizeGeneration
+      ? { ...opts, size: effectiveSize }
+      : { ...opts }
+    this._pendingInitialLoad = null
     this.backend = backend
     this.graph = graph
     this.pipeline = pipeline
@@ -173,8 +186,16 @@ export class NoisemakerRenderer {
     this._destroyInvalidatedBackends()
     this._isContextLost = false
 
-    if (this._fatGraph) {
-      const restored = await this._loadGraph(this._fatGraph, this._loadOptions, generation)
+    const recoveryGraph = this._fatGraph || this._pendingInitialLoad?.fatGraph || null
+    const recoveryOptions = this._fatGraph
+      ? this._loadOptions
+      : (this._pendingInitialLoad
+          ? (this._resizeGeneration !== this._pendingInitialLoad.resizeGeneration
+              ? { ...this._pendingInitialLoad.opts, size: this.size }
+              : { ...this._pendingInitialLoad.opts })
+          : this._loadOptions)
+    if (recoveryGraph) {
+      const restored = await this._loadGraph(recoveryGraph, recoveryOptions, generation)
       if (!restored || !this._isLifecycleCurrent(generation)) return
     }
     try { this._onContextRestored?.() } catch (error) { this._reportError(error) }
@@ -257,6 +278,7 @@ export class NoisemakerRenderer {
 
   /** Resize the render + output to a new square size. */
   resize (size) {
+    this._resizeGeneration++
     this.size = size
     this._loadOptions = { ...this._loadOptions, size }
     this.pipeline?.resize?.(size, size)
@@ -282,11 +304,14 @@ export class NoisemakerRenderer {
    *   faces in GL order (+X,-X,+Y,-Y,+Z,-Z), RGBA8 top-down; cubeTexture wraps them on the GPU.
    */
   async renderCubemap (opts = {}) {
+    if (this._disposed || this._isContextLost) return null
     if (!this.pipeline?.renderCubemap) throw new Error('NoisemakerRenderer.renderCubemap: the injected Pipeline has no renderCubemap() (update the reference engine).')
+    const generation = this._lifecycleGeneration
     const size = opts.size || this.size
     const outputSurface = opts.outputSurface || this.graph?.renderSurface || 'o0'
     const time = opts.time ?? this._time
     const faces = await this.pipeline.renderCubemap({ size, outputSurface, time })
+    if (!this._isLifecycleCurrent(generation) || this._isContextLost || this._disposed) return null
     // Babylon's cube face order is +X,-X,+Y,-Y,+Z,-Z — identical to the reference, so the 6 buffers
     // drop straight in. invertY:false (readPixels already delivered top-down image rows).
     const data = faces.map(f => (f.data instanceof Uint8Array ? f.data : Uint8Array.from(f.data)))
@@ -325,6 +350,7 @@ export class NoisemakerRenderer {
     this._destroyInvalidatedBackends()
     this.graph = null
     this._fatGraph = null
+    this._pendingInitialLoad = null
     this._outputTexture = null
     this._cubeInternal = null
   }

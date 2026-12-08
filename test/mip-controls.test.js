@@ -10,6 +10,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { BabylonBackend } from '../src/runtime/babylonBackend.js'
+import { ThinEngine } from '@babylonjs/core/Engines/thinEngine.js'
 
 // Recording stub backend: records createTexture/destroyTexture/copyTexture calls, keeps
 // plain records in `textures` (same shape the vendored Pipeline reads: width/height/format/
@@ -298,4 +299,115 @@ test('_allocateMipChain allocates levels 1..n-1 and moves the sampler to NEAREST
   const fboBinds = log.filter(([op]) => op === 'bindFbo')
   assert.deepEqual(fboBinds[fboBinds.length - 2], ['bindFbo', GL.READ_FRAMEBUFFER, prevRead])
   assert.deepEqual(fboBinds[fboBinds.length - 1], ['bindFbo', GL.DRAW_FRAMEBUFFER, prevDraw])
+})
+
+test('destroyTexture deletes and evicts cached _rawFbos entries across repeated resize cycles', () => {
+  let fbosCreated = 0
+  let fbosDeleted = 0
+  const gl = {
+    FRAMEBUFFER: 0x8d40,
+    COLOR_ATTACHMENT0: 0x8ce0,
+    TEXTURE_2D: 0x0de1,
+    createFramebuffer: () => ({ id: ++fbosCreated }),
+    deleteFramebuffer: () => { fbosDeleted++ },
+    bindFramebuffer: () => {},
+    framebufferTexture2D: () => {},
+    viewport: () => {}
+  }
+  const backend = Object.create(BabylonBackend.prototype)
+  backend.gl = gl
+  backend.engine = { wipeCaches: () => {} }
+  backend.textures = new Map()
+  backend._rawFbos = new Map()
+  backend._drawFullscreenInto = () => {}
+
+  for (let i = 0; i < 5; i++) {
+    const glTex = { id: i + 1 }
+    const rec = {
+      internal: { _hardwareTexture: { underlyingResource: glTex }, dispose: () => {} },
+      thin: { dispose: () => {} },
+      rtw: { dispose: () => {} },
+      width: 64 + i,
+      height: 64 + i
+    }
+    backend.textures.set('__nm_output', rec)
+    backend._renderToTextureTarget(rec, () => {})
+    assert.equal(backend._rawFbos.size, 1)
+    backend.destroyTexture('__nm_output')
+    assert.equal(backend._rawFbos.size, 0, `cycle ${i}: destroyTexture must evict _rawFbos entry`)
+  }
+  assert.equal(fbosCreated, 5)
+  assert.equal(fbosDeleted, 5)
+})
+
+test('_allocateMipChain passes gl.RED for single-channel formats and gl.RGBA for RGBA formats', () => {
+  const gl = {
+    TEXTURE_2D: 0x0de1,
+    READ_FRAMEBUFFER: 0x8ca8,
+    DRAW_FRAMEBUFFER: 0x8ca9,
+    READ_FRAMEBUFFER_BINDING: 0x8caa,
+    DRAW_FRAMEBUFFER_BINDING: 0x8ca6,
+    RED: 0x1903,
+    RGBA: 0x1908,
+    R8: 0x8229,
+    R16F: 0x822d,
+    R32F: 0x822e,
+    RGBA8: 0x8058,
+    RGBA16F: 0x881a,
+    RGBA32F: 0x8814,
+    UNSIGNED_BYTE: 0x1401,
+    HALF_FLOAT: 0x140b,
+    FLOAT: 0x1406,
+    getParameter: () => null,
+    bindTexture: () => {},
+    bindFramebuffer: () => {},
+    texImage2D: (...args) => calls.push(args)
+  }
+  const calls = []
+  const fakeEngine = {
+    _gl: gl,
+    _webGLVersion: 2,
+    _caps: { textureHalfFloatRender: true, textureFloatRender: true },
+    _getRGBABufferInternalSizedFormat: ThinEngine.prototype._getRGBABufferInternalSizedFormat,
+    _getInternalFormat: ThinEngine.prototype._getInternalFormat,
+    _getWebGLTextureType: ThinEngine.prototype._getWebGLTextureType,
+    createRenderTargetTexture: (_size, opts) => ({
+      texture: {
+        _hardwareTexture: { underlyingResource: { kind: 'tex', opts } },
+        getEngine: () => fakeEngine,
+        incrementReferences: () => {}
+      }
+    }),
+    updateTextureSamplingMode: () => {},
+    resetTextureCache: () => {}
+  }
+
+  const backend = Object.create(BabylonBackend.prototype)
+  backend.gl = gl
+  backend.engine = fakeEngine
+  backend.textures = new Map()
+  backend._clearRtw = () => {}
+
+  const cases = [
+    ['r8', gl.R8, gl.RED, gl.UNSIGNED_BYTE],
+    ['r8unorm', gl.R8, gl.RED, gl.UNSIGNED_BYTE],
+    ['r16f', gl.R16F, gl.RED, gl.HALF_FLOAT],
+    ['r16float', gl.R16F, gl.RED, gl.HALF_FLOAT],
+    ['r32f', gl.R32F, gl.RED, gl.FLOAT],
+    ['r32float', gl.R32F, gl.RED, gl.FLOAT],
+    ['rgba8', gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE],
+    ['rgba16f', gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT],
+    ['rgba32f', gl.RGBA32F, gl.RGBA, gl.FLOAT]
+  ]
+
+  for (const [format, expectedInternal, expectedBase, expectedType] of cases) {
+    calls.length = 0
+    backend.createTexture(`tex_${format}`, { width: 4, height: 4, format, mipmaps: true })
+    assert.equal(calls.length, 2, `${format} 4x4 must allocate mip levels 1 and 2`)
+    for (const call of calls) {
+      assert.equal(call[2], expectedInternal, `${format} internalFormat`)
+      assert.equal(call[6], expectedBase, `${format} base format must match internalFormat`)
+      assert.equal(call[7], expectedType, `${format} glType`)
+    }
+  }
 })

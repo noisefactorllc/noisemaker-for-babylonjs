@@ -433,6 +433,7 @@ export class BabylonBackend {
       mipLevels,
       persistent: !!spec.persistent
     }
+    if (this.textures.has(id)) this.destroyTexture(id)
     this.textures.set(id, rec)
     // Initialize to transparent black (webgl2 clears new render FBOs).
     this._clearRtw(rtw, width, height)
@@ -450,6 +451,9 @@ export class BabylonBackend {
     if (!glTex) throw new Error('BabylonBackend.createTexture: mip chain allocation could not resolve the internal GL texture')
     // The sized internal format Babylon itself used for level 0 — same helper, same args.
     const internalFormat = this.engine._getRGBABufferInternalSizedFormat(fmt.type, fmt.format)
+    const glFormat = typeof this.engine._getInternalFormat === 'function' && fmt.format != null
+      ? this.engine._getInternalFormat(fmt.format)
+      : (fmt.format === Constants.TEXTUREFORMAT_R ? gl.RED : gl.RGBA)
     // Babylon texture-type enum → GL type enum (the texImage2D chain speaks raw GL).
     const glType = this.engine._getWebGLTextureType(fmt.type)
     const readBinding = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING)
@@ -457,7 +461,7 @@ export class BabylonBackend {
     try {
       gl.bindTexture(gl.TEXTURE_2D, glTex)
       for (let level = 1; level < mipLevels; level++) {
-        gl.texImage2D(gl.TEXTURE_2D, level, internalFormat, mipLevelSize(width, level), mipLevelSize(height, level), 0, gl.RGBA, glType, null)
+        gl.texImage2D(gl.TEXTURE_2D, level, internalFormat, mipLevelSize(width, level), mipLevelSize(height, level), 0, glFormat, glType, null)
       }
       internal.generateMipMaps = true
       // mag NEAREST + min LINEAR_MIPMAP_LINEAR (=TEXTURE_NEAREST_LINEAR_MIPLINEAR); the
@@ -701,9 +705,17 @@ export class BabylonBackend {
     return { width, height }
   }
 
-  destroyTexture (id) {
+  destroyTexture (id, { abandonRawResources = false } = {}) {
     const rec = this.textures.get(id)
     if (!rec) return
+    const glTex = this._glTexOf(rec)
+    if (glTex && this._rawFbos?.has(glTex)) {
+      const fbo = this._rawFbos.get(glTex)
+      this._rawFbos.delete(glTex)
+      if (!abandonRawResources) {
+        try { this.gl?.deleteFramebuffer?.(fbo) } catch { /* noop */ }
+      }
+    }
     try { rec.thin?.dispose?.() } catch { /* noop */ }
     try { rec.rtw?.dispose?.() } catch { /* noop */ }
     try { rec.internal?.dispose?.() } catch { /* noop */ }
@@ -890,18 +902,27 @@ export class BabylonBackend {
     // effects that carry a uniformLayout use plain uniforms in their WebGL2 GLSL (the layout is
     // WGSL/fallback metadata) → ACTIVE_UNIFORM_BLOCKS === 0 → the bind is a no-op for them.
     const rec = { wrapper, uniformTypes, uniformArraySizes, samplerSet: new Set(samplerNames), hasCustomVertex, uniformLayout: spec.uniformLayout || null }
-    // Bind inputs + uniforms at draw time (onApply fires after enableEffect, before draw).
-    wrapper.onApplyObservable.add(() => {
-      if (!this._bindPass || this._bindPass.__copySrc) return
-      this._bindInputs(this._bindPass, rec, wrapper.effect, this._bindState)
-      this._bindUniforms(this._bindPass, rec, wrapper.effect, this._bindState)
-      this._bindUniformBlocks(this._bindPass, rec, this._bindState)
-      // webgl2.js viewport precedence: a pass rendering into a texture target uses the
-      // TARGET's full size unless the pass carries an authored viewport — a viewport or
-      // clear:true pass renders through _renderToTextureTarget, not this EffectRenderer path.
-    })
+    try {
+      // Bind inputs + uniforms at draw time (onApply fires after enableEffect, before draw).
+      wrapper.onApplyObservable.add(() => {
+        if (!this._bindPass || this._bindPass.__copySrc) return
+        this._bindInputs(this._bindPass, rec, wrapper.effect, this._bindState)
+        this._bindUniforms(this._bindPass, rec, wrapper.effect, this._bindState)
+        this._bindUniformBlocks(this._bindPass, rec, this._bindState)
+        // webgl2.js viewport precedence: a pass rendering into a texture target uses the
+        // TARGET's full size unless the pass carries an authored viewport — a viewport or
+        // clear:true pass renders through _renderToTextureTarget, not this EffectRenderer path.
+      })
 
-    await this._whenReady(wrapper, cleaned, id)
+      await this._whenReady(wrapper, cleaned, id)
+    } catch (error) {
+      try {
+        wrapper.dispose?.()
+      } catch {
+        // Preserve the original compilation or timeout error.
+      }
+      throw error
+    }
     // GAP-096: compileProgram releases the record it overwrites on the same
     // id, unless the pipeline holds it in _retainedPrograms during replacement.
     const previous = this.programs.get(id)
@@ -1709,7 +1730,7 @@ export class BabylonBackend {
     const { skipTextures = false, abandonRawResources = false } = options
 
     if (!skipTextures) {
-      for (const id of [...this.textures.keys()]) this.destroyTexture(id)
+      for (const id of [...this.textures.keys()]) this.destroyTexture(id, { abandonRawResources })
     }
     this.textures.clear()
 
@@ -1734,20 +1755,19 @@ export class BabylonBackend {
     if (!abandonRawResources) {
       for (const buf of this.uniformBuffers.values()) { try { this.gl.deleteBuffer(buf) } catch { /* noop */ } }
       for (const fbo of this._rawFbos?.values?.() || []) { try { this.gl.deleteFramebuffer(fbo) } catch { /* noop */ } }
-      this._rawFbos = new Map()
       for (const fbo of this._mrtFbos?.values?.() || []) { try { this.gl.deleteFramebuffer(fbo) } catch { /* noop */ } }
       for (const rb of this._depthRBs?.values?.() || []) { try { this.gl.deleteRenderbuffer(rb) } catch { /* noop */ } }
       try { if (this._emptyVAO) this.gl.deleteVertexArray(this._emptyVAO) } catch { /* noop */ }
       for (const fbo of [this._mipReadFbo, this._mipDrawFbo]) {
         if (fbo) { try { this.gl.deleteFramebuffer(fbo) } catch { /* noop */ } }
       }
-      this._mipReadFbo = null
-      this._mipDrawFbo = null
-    this._rawFbos = new Map() // glTex → raw FBO for mipmapped-target pass rendering
     }
     this.uniformBuffers.clear()
+    this._rawFbos?.clear?.()
     this._mrtFbos?.clear?.()
     this._depthRBs?.clear?.()
+    this._mipReadFbo = null
+    this._mipDrawFbo = null
     this._emptyVAO = null
     this._copyWrapper = null
     this._defaultTexture = null
