@@ -147,5 +147,8 @@ test('validatePortableDefinition refuses unsupported format/version fail-closed 
   assert.equal(isStarterDefinition({ starter: true, passes: [{ inputs: { src: 'inputTex' } }] }), true)
   assert.equal(isStarterDefinition({ starter: false, passes: [{ inputs: {} }] }), false)
   assert.equal(isStarterDefinition({ passes: [{ inputs: { xyz: 'inputXyz' } }] }), false)
+  assert.equal(isStarterDefinition({ passes: [{ inputs: { s: 'selfTex' } }] }), true)
+  assert.equal(isStarterDefinition({ passes: [{ inputs: { s: 'feedback' } }] }), true)
+  assert.equal(isStarterDefinition({ starter: false, passes: [{ inputs: { s: 'selfTex' } }] }), false)
   assert.equal(isStarterDefinition({ passes: [{ inputs: {} }] }), true)
 })
