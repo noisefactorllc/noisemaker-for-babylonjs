@@ -63,15 +63,25 @@ const unmapped = []
 for (const path of changed) {
   if (infra.includes(path)) continue
   let hit = false
-  if (path.startsWith('parity/out/')) {
-    // Rendered parity artifacts (goldens, candidates, reports) are outputs of the
-    // parity pipeline; no test names them. The suite's coverage binding for them is
-    // test/coverage-map.test.js, which re-derives the committed coverage map from the
-    // ledger these renders feed, plus test/render-candidate.test.js, which exercises
-    // the mint path's bundle-freshness contract. Map every parity/out path to those
-    // tests so a golden refresh cannot pass focused selection by omission.
+  if (path.startsWith('parity/')) {
+    // Parity artifacts — rendered goldens and candidates under parity/out, plus
+    // the generated ledger, catalog, coverage map and program fixtures — are
+    // outputs and inputs of the parity pipeline; most tests reach them through
+    // the ledger rather than by name. The suite's coverage binding for them is
+    // test/coverage-map.test.js, which re-derives the committed coverage map from
+    // the ledger, catalog and programs, plus test/render-candidate.test.js, which
+    // exercises the mint path's bundle-freshness contract. Map every parity path
+    // to those tests, and widen to any test that names the path directly, so a
+    // parity refresh cannot pass focused selection by omission.
     for (const f of ['coverage-map.test.js', 'render-candidate.test.js']) {
       if (tests.includes(f)) {
+        selected.add(`test/${f}`)
+        hit = true
+      }
+    }
+    const parityTokens = tokensFor(path)
+    for (const f of tests) {
+      if (parityTokens.some(t => matchesToken(bodies.get(f), t))) {
         selected.add(`test/${f}`)
         hit = true
       }

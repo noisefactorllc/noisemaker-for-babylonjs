@@ -15,7 +15,7 @@
 #   VERSION=1.0.187 bash vendor/fetch.sh  # deliberate authority bump (requires re-verification)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-VERSION="${VERSION:-1.5.0}"
+VERSION="${VERSION:-2.0.0-pre.22}"
 BASE="https://shaders.noisedeck.app/${VERSION}"
 OUT="$HERE/noisemaker"
 EFFECTS="$OUT/effects"
@@ -57,8 +57,9 @@ const upstreamCore = 'noisemaker-shaders-core.upstream.esm.js'
 const portCore = 'noisemaker-shaders-core.esm.js'
 const upstreamHash = sha256(join(out, upstreamCore))
 let source = readFileSync(join(out, upstreamCore), 'utf8')
+const grammarPins = { '1.5.0': '6596d11a2b54de9c80bbc21826d4797d3499d79715e5fafb1edb4597f73e20e7', '2.0.0-pre.22': '96cedd96d81ebba78dfe2bd441eaa8cfe3f4d8e5b0ea83a9f056ad24e797000b' }
 if (!/^1\.0\.\d+$/.test(version)) {
-  if (version !== '1.5.0' || upstreamHash !== '6596d11a2b54de9c80bbc21826d4797d3499d79715e5fafb1edb4597f73e20e7') {
+  if (grammarPins[version] !== upstreamHash) {
     throw new Error('Verify the stable DSL grammar against the fetched Noisemaker core before using this version.')
   }
   // Retain the stable 1.x grammar, including mixed arguments for MIDI and audio.

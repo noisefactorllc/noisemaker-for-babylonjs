@@ -20,7 +20,7 @@ import { ensureBundle, INDEX_HTML } from '../parity/render-candidate.mjs'
 // image carries u in red and v in green, so each axis reads directly from the presented frame.
 const FRAME = (gridScale, stateSize) => `search synth, points, render
 testPattern(pattern: uvMap).write(o1)
-solid(color: #ffffff).pointsEmit(stateSize: ${stateSize}).heightGrid(gridScale: ${gridScale}, heightScale: 0, diffuseTex: read(o1)).pointsRender(viewMode: perspective, rotateX: 1.5708, density: 100, intensity: 0, inputIntensity: 0).write(o0)
+solid(color: #ffffff).pointsEmit(stateSize: ${stateSize}).heightGrid(gridScale: ${gridScale}, heightScale: 0, diffuseTex: read(o1)).pointsRender(viewMode: perspective, rotation: vec3(90, 0, 0), zoom: 1.2, density: 25, intensity: 0, inputIntensity: 0).write(o0)
 render(o0)`
 const UV_MAP = 'search synth\ntestPattern(pattern: uvMap).write(o0)\nrender(o0)'
 

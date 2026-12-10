@@ -19,108 +19,12 @@
   },
   {
     "ns": "classicNoisedeck",
-    "dir": "caustic",
-    "func": "caustic",
-    "progName": "cnd_caustic",
-    "role": "generator",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": false,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "cellNoise",
-    "func": "cellNoise",
-    "progName": "cnd_cellNoise",
-    "role": "mixer",
-    "threeD": false,
-    "surfaceParams": [
-      "tex"
-    ],
-    "hasInputTex": false,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "cellRefract",
-    "func": "cellRefract",
-    "progName": "cnd_cellRefract",
-    "role": "filter",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": true,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "coalesce",
-    "func": "coalesce",
-    "progName": "cnd_coalesce",
-    "role": "mixer",
-    "threeD": false,
-    "surfaceParams": [
-      "tex"
-    ],
-    "hasInputTex": true,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": false,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
     "dir": "colorLab",
     "func": "colorLab",
     "progName": "cnd_colorLab",
     "role": "filter",
     "threeD": false,
     "surfaceParams": [],
-    "hasInputTex": true,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": false,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "composite",
-    "func": "composite",
-    "progName": "cnd_composite",
-    "role": "mixer",
-    "threeD": false,
-    "surfaceParams": [
-      "tex"
-    ],
     "hasInputTex": true,
     "mrt": false,
     "points": false,
@@ -187,99 +91,9 @@
   },
   {
     "ns": "classicNoisedeck",
-    "dir": "kaleido",
-    "func": "kaleido",
-    "progName": "cnd_kaleido",
-    "role": "filter",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": true,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
     "dir": "lensDistortion",
     "func": "lensDistortion",
     "progName": "cnd_lensDistortion",
-    "role": "filter",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": true,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": false,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "moodscape",
-    "func": "moodscape",
-    "progName": "cnd_moodscape",
-    "role": "generator",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": false,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "noise",
-    "func": "noise",
-    "progName": "cnd_noise",
-    "role": "generator",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": false,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "noise3d",
-    "func": "noise3d",
-    "progName": "cnd_noise3d",
-    "role": "generator",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": false,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "refract",
-    "func": "refract",
-    "progName": "cnd_refract",
     "role": "filter",
     "threeD": false,
     "surfaceParams": [],
@@ -315,24 +129,6 @@
   },
   {
     "ns": "classicNoisedeck",
-    "dir": "shapes",
-    "func": "shapes",
-    "progName": "cnd_shapes",
-    "role": "generator",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": false,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
     "dir": "shapes3d",
     "func": "shapes3d",
     "progName": "cnd_shapes3d",
@@ -349,24 +145,6 @@
     "hasDefault": false,
     "defaultProgram": null,
     "seed": false,
-    "have": true
-  },
-  {
-    "ns": "classicNoisedeck",
-    "dir": "splat",
-    "func": "splat",
-    "progName": "cnd_splat",
-    "role": "filter",
-    "threeD": false,
-    "surfaceParams": [],
-    "hasInputTex": true,
-    "mrt": false,
-    "points": false,
-    "compute": false,
-    "staged": false,
-    "hasDefault": false,
-    "defaultProgram": null,
-    "seed": true,
     "have": true
   },
   {
@@ -458,6 +236,24 @@
     "defaultProgram": "search filter, synth\n\nnoise(octaves: 4, scaleX: 100, scaleY: 100, ridges: true)\n  .celShading()\n  .write(o0)",
     "seed": false,
     "have": true
+  },
+  {
+    "ns": "filter",
+    "dir": "cellRefract",
+    "func": "cellRefract",
+    "progName": "cellRefract",
+    "role": "filter",
+    "threeD": false,
+    "surfaceParams": [],
+    "hasInputTex": true,
+    "mrt": false,
+    "points": false,
+    "compute": false,
+    "staged": false,
+    "hasDefault": false,
+    "defaultProgram": null,
+    "seed": true,
+    "have": false
   },
   {
     "ns": "filter",
@@ -1019,6 +815,24 @@
   },
   {
     "ns": "filter",
+    "dir": "kaleido",
+    "func": "kaleido",
+    "progName": "kaleido",
+    "role": "filter",
+    "threeD": false,
+    "surfaceParams": [],
+    "hasInputTex": true,
+    "mrt": false,
+    "points": false,
+    "compute": false,
+    "staged": false,
+    "hasDefault": false,
+    "defaultProgram": null,
+    "seed": true,
+    "have": false
+  },
+  {
+    "ns": "filter",
     "dir": "lens",
     "func": "lens",
     "progName": "lens",
@@ -1097,7 +911,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "heightMap"
+      "heightTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -1333,7 +1147,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "heightMap"
+      "heightTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -1524,6 +1338,24 @@
     "defaultProgram": "search filter, synth\n\nnoise(ridges: true)\n.prismaticAberration(modulate: true)\n.write(o0)",
     "seed": false,
     "have": true
+  },
+  {
+    "ns": "filter",
+    "dir": "refract",
+    "func": "refract",
+    "progName": "refract",
+    "role": "filter",
+    "threeD": false,
+    "surfaceParams": [],
+    "hasInputTex": true,
+    "mrt": false,
+    "points": false,
+    "compute": false,
+    "staged": false,
+    "hasDefault": false,
+    "defaultProgram": null,
+    "seed": false,
+    "have": false
   },
   {
     "ns": "filter",
@@ -2451,7 +2283,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex",
+      "blendTex",
       "baseTex"
     ],
     "hasInputTex": true,
@@ -2460,7 +2292,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\npolygon(smooth: 0, bgAlpha: 0)\n  .write(o0)\n\n noise(scaleX: 100, scaleY: 100)\n  .alphaMask(tex: read(o0))\n  .write(o1)\n",
+    "defaultProgram": "search mixer, synth\n\npolygon(smooth: 0, bgAlpha: 0)\n  .write(o0)\n\n noise(scaleX: 100, scaleY: 100)\n  .alphaMask(blendTex: read(o0))\n  .write(o1)\n",
     "seed": false,
     "have": true
   },
@@ -2472,7 +2304,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2480,7 +2312,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise(seed: 1, ridges: true)\n.write(o0)\n\nperlin()\n.applyMode(tex: read(o0))\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\nnoise(seed: 1, ridges: true)\n.write(o0)\n\nperlin()\n.applyMode(blendTex: read(o0))\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2492,7 +2324,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2500,7 +2332,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nperlin()\n.blendMode(tex: read(o0), mode: phoenix)\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nperlin()\n.blendMode(blendTex: read(o0), mode: phoenix)\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2512,7 +2344,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2532,7 +2364,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2540,7 +2372,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nnoise(ridges: true)\n.centerMask(tex: read(o0), mix: -75)\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nnoise(ridges: true)\n.centerMask(blendTex: read(o0), mix: -75)\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2568,13 +2400,53 @@
   },
   {
     "ns": "mixer",
+    "dir": "coalesce",
+    "func": "coalesce",
+    "progName": "coalesce",
+    "role": "mixer",
+    "threeD": false,
+    "surfaceParams": [
+      "blendTex"
+    ],
+    "hasInputTex": true,
+    "mrt": false,
+    "points": false,
+    "compute": false,
+    "staged": false,
+    "hasDefault": false,
+    "defaultProgram": null,
+    "seed": false,
+    "have": false
+  },
+  {
+    "ns": "mixer",
+    "dir": "composite",
+    "func": "composite",
+    "progName": "composite",
+    "role": "mixer",
+    "threeD": false,
+    "surfaceParams": [
+      "blendTex"
+    ],
+    "hasInputTex": true,
+    "mrt": false,
+    "points": false,
+    "compute": false,
+    "staged": false,
+    "hasDefault": false,
+    "defaultProgram": null,
+    "seed": false,
+    "have": false
+  },
+  {
+    "ns": "mixer",
     "dir": "distortion",
     "func": "distortion",
     "progName": "distortion",
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "displacementTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2582,7 +2454,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\ncell()\n.write(o0)\n\nnoise(ridges: true)\n.distortion(tex: read(o0))\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\ncell()\n.write(o0)\n\nnoise(ridges: true)\n.distortion(displacementTex: read(o0))\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2594,7 +2466,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "depthTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2614,15 +2486,15 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "source",
-      "layer0_tex",
-      "layer1_tex",
-      "layer2_tex",
-      "layer3_tex",
-      "layer4_tex",
-      "layer5_tex",
-      "layer6_tex",
-      "layer7_tex"
+      "baseTex",
+      "layer0Tex",
+      "layer1Tex",
+      "layer2Tex",
+      "layer3Tex",
+      "layer4Tex",
+      "layer5Tex",
+      "layer6Tex",
+      "layer7Tex"
     ],
     "hasInputTex": false,
     "mrt": false,
@@ -2630,7 +2502,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise(\n  type: constant,\n  octaves: 4,\n  ridges: true,\n  loopScale: 100,\n  speed: 100\n)\n  .write(o0)\n\nsolid(color: #006d4c)\n  .write(o1)\n\nperlin(ridges: true)\n  .write(o2)\n\ngradient(\n  type: noiseGradient,\n  color1: #ffffffff,\n  color2: #a9a9a9ff,\n  color3: #515151ff,\n  color4: #000000ff,\n  colorCount: 3\n)\n  .write(o3)\n\nmashup(\n  source: read(o3),\n  layers: 3,\n  smoothness: 0.22,\n  layer0_tex: read(o0),\n  layer1_tex: read(o1),\n  layer2_tex: read(o2)\n)\n  .write(o4)",
+    "defaultProgram": "search mixer, synth\n\nnoise(\n  type: constant,\n  octaves: 4,\n  ridges: true,\n  loopScale: 100,\n  speed: 100\n)\n  .write(o0)\n\nsolid(color: #006d4c)\n  .write(o1)\n\nperlin(ridges: true)\n  .write(o2)\n\ngradient(\n  type: noiseGradient,\n  color1: #ffffffff,\n  color2: #a9a9a9ff,\n  color3: #515151ff,\n  color4: #000000ff,\n  colorCount: 3\n)\n  .write(o3)\n\nmashup(\n  baseTex: read(o3),\n  layers: 3,\n  smoothness: 0.22,\n  layer0Tex: read(o0),\n  layer1Tex: read(o1),\n  layer2Tex: read(o2)\n)\n  .write(o4)",
     "seed": false,
     "have": true
   },
@@ -2642,7 +2514,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2650,7 +2522,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nnoise(ridges: true)\n.patternMix(tex: read(o0))\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nnoise(ridges: true)\n.patternMix(blendTex: read(o0))\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2662,7 +2534,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2670,7 +2542,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise(scaleX: 100, scaleY: 100)\n.write(o0)\n\nnoise(ridges: true, colorMode: mono)\n.shadow(tex: read(o0))\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\nnoise(scaleX: 100, scaleY: 100)\n.write(o0)\n\nnoise(ridges: true, colorMode: mono)\n.shadow(blendTex: read(o0))\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2682,7 +2554,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2690,7 +2562,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nnoise(ridges: true)\n.shapeMask(tex: read(o0))\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nnoise(ridges: true)\n.shapeMask(blendTex: read(o0))\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2702,7 +2574,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2710,7 +2582,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nnoise(seed: 2, ridges: true)\n.split(tex: read(o0), softness: 1)\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\nnoise(ridges: true, colorMode: mono)\n.write(o0)\n\nnoise(seed: 2, ridges: true)\n.split(blendTex: read(o0), softness: 1)\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2722,7 +2594,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "blendTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2730,7 +2602,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\nnoise()\n.write(o0)\n\nsolid(color: #000000)\n.thresholdMix(tex: read(o0))\n.write(o1)\n",
+    "defaultProgram": "search mixer, synth\n\nnoise()\n.write(o0)\n\nsolid(color: #000000)\n.thresholdMix(blendTex: read(o0))\n.write(o1)\n",
     "seed": false,
     "have": true
   },
@@ -2742,7 +2614,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "uvTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -2750,7 +2622,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search mixer, synth\n\npattern()\n.write(o0)\n\nnoise(ridges: true)\n.uvRemap(tex: read(o0), scale: 25)\n.write(o1)",
+    "defaultProgram": "search mixer, synth\n\npattern()\n.write(o0)\n\nnoise(ridges: true)\n.uvRemap(uvTex: read(o0), scale: 25)\n.write(o1)",
     "seed": false,
     "have": true
   },
@@ -2759,9 +2631,11 @@
     "dir": "attractor",
     "func": "attractor",
     "progName": "attractor",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": false,
@@ -2777,9 +2651,11 @@
     "dir": "buddhabrot",
     "func": "buddhabrot",
     "progName": "buddhabrot",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": false,
@@ -2795,9 +2671,12 @@
     "dir": "dla",
     "func": "dla",
     "progName": "dla",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "heightTex",
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": true,
@@ -2813,9 +2692,11 @@
     "dir": "flock",
     "func": "flock",
     "progName": "flock",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": false,
@@ -2831,9 +2712,12 @@
     "dir": "flow",
     "func": "flow",
     "progName": "flow",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "heightTex",
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": false,
@@ -2861,7 +2745,7 @@
     "compute": true,
     "staged": true,
     "hasDefault": true,
-    "defaultProgram": "search synth, points, render\n\nperlin(scale: 35, colorMode: rgb)\n  .write(o1)\n\nperlin(scale: 22, octaves: 4, colorMode: mono)\n  .write(o2)\n\nsolid()\n  .pointsEmit(stateSize: x256)\n  .heightGrid(heightTex: read(o2), diffuseTex: read(o1), heightScale: 25)\n  .pointsBillboardRender(viewMode: perspective, rotateX: 0.55, posY: -12, posZ: 22, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, depositOpacity: 65, sizeDistance: 150, brightnessDistance: 180, aperture: 1.5, focalDistance: 65)\n  .write(o0)\n\nrender(o0)",
+    "defaultProgram": "search synth, points, render\nmigration 9\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\n\nperlin(scale: 35, colorMode: rgb)\n  .write(o1)\n\nperlin(scale: 22, octaves: 4, colorMode: mono)\n  .write(o2)\n\nsolid()\n  .pointsEmit(stateSize: x256)\n  .heightGrid(heightTex: read(o2), diffuseTex: read(o1), heightScale: 25)\n  .pointsBillboardRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.3, 0.55), zoom: 0.8, focalDistance: 1.625, sizeDistance: 3.75, brightnessDistance: 4.5, pointSize: 2, density: 100, intensity: 0, inputIntensity: 0, depositOpacity: 65, aperture: 1.5)\n  .write(o0)\n\nrender(o0)",
     "seed": false,
     "have": true
   },
@@ -2870,9 +2754,12 @@
     "dir": "hydraulic",
     "func": "hydraulic",
     "progName": "hydraulic",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "heightTex",
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": false,
@@ -2888,9 +2775,11 @@
     "dir": "lenia",
     "func": "lenia",
     "progName": "lenia",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": true,
@@ -2906,9 +2795,11 @@
     "dir": "life",
     "func": "life",
     "progName": "life",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": false,
@@ -2924,9 +2815,12 @@
     "dir": "physarum",
     "func": "physarum",
     "progName": "physarum",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "heightTex",
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": true,
@@ -2942,9 +2836,11 @@
     "dir": "physical",
     "func": "physical",
     "progName": "physical",
-    "role": "filter",
+    "role": "mixer",
     "threeD": false,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": false,
@@ -3023,7 +2919,7 @@
     "compute": false,
     "staged": true,
     "hasDefault": true,
-    "defaultProgram": "search render\n\nmeshLoader()\n  .meshRender(rotateX: 20, rotateY: -30, offsetX: 0.35, offsetY: 0.2, specularIntensity: 0.5, shininess: 16)\n  .write(o0)",
+    "defaultProgram": "search render\nmigration 9\ncamera(pos: [0, 0, 10], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\n\nmeshLoader()\n  .meshRender(offset: vec3(0.35, 0.2, 0), rotation: vec3(-20, 30, 0), translation: vec3(0, 0, 0), zoom: 1, specularIntensity: 0.5, shininess: 16)\n  .write(o0)",
     "seed": false,
     "have": false
   },
@@ -3035,7 +2931,7 @@
     "role": "mixer",
     "threeD": true,
     "surfaceParams": [
-      "tex"
+      "spriteTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -3052,9 +2948,12 @@
     "dir": "pointsEmit",
     "func": "pointsEmit",
     "progName": "pointsEmit",
-    "role": "filter",
+    "role": "mixer",
     "threeD": true,
-    "surfaceParams": [],
+    "surfaceParams": [
+      "heightTex",
+      "diffuseTex"
+    ],
     "hasInputTex": true,
     "mrt": true,
     "points": false,
@@ -3151,7 +3050,7 @@
     "compute": true,
     "staged": true,
     "hasDefault": true,
-    "defaultProgram": "search synth, synth3d, render\n\nnoise(scaleX: 90, scaleY: 90, colorMode: mono, speed: 0).write(o1)\ngradient(type: fourCorners, color1: #006e94, color2: #24e4ff, color3: #bcff46, color4: #efffff).write(o2)\nheightmap3d(heightTex: read(o1), tex: read(o2)).renderLandscape3d(panY: -0.18).write(o0)\nrender(o0)",
+    "defaultProgram": "search synth, synth3d, render\nmigration 9\ncamera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 60, height: 2)\n\nnoise(scaleX: 90, scaleY: 90, colorMode: mono, speed: 0).write(o1)\ngradient(type: fourCorners, color1: #006e94, color2: #24e4ff, color3: #bcff46, color4: #efffff).write(o2)\nheightmap3d(heightTex: read(o1), colorTex: read(o2)).renderLandscape3d(rotation: vec3(44.11775, 324.294112, 330.596648), translation: vec3(0, 0, -1), zoom: 1.12, lightDirection: vec3(-0.4, 0.85, 0.6), panY: -0.31, viewMode: perspective).write(o0)\nrender(o0)",
     "seed": false,
     "have": false
   },
@@ -3217,7 +3116,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "seedTex"
     ],
     "hasInputTex": false,
     "mrt": false,
@@ -3363,7 +3262,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "seedTex"
     ],
     "hasInputTex": false,
     "mrt": false,
@@ -3401,7 +3300,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "forceTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -3409,7 +3308,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search synth\n\nnoise(\n  type: hermite,\n  ridges: true,\n  speed: 30,\n  colorMode: mono\n)\n  .write(o0)\n\nnavierStokes(\n  tex: read(o0),\n  dyeDecay: 98,\n  inputForce: 0.5,\n  inputIntensity: 10\n)\n  .write(o1)\n\nrender(o1)",
+    "defaultProgram": "search synth\n\nnoise(\n  type: hermite,\n  ridges: true,\n  speed: 30,\n  colorMode: mono\n)\n  .write(o0)\n\nnavierStokes(\n  forceTex: read(o0),\n  dyeDecay: 98,\n  inputForce: 0.5,\n  inputIntensity: 10\n)\n  .write(o1)\n\nrender(o1)",
     "seed": true,
     "have": true
   },
@@ -3529,7 +3428,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "seedTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -3549,14 +3448,14 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "zone0_tex",
-      "zone1_tex",
-      "zone2_tex",
-      "zone3_tex",
-      "zone4_tex",
-      "zone5_tex",
-      "zone6_tex",
-      "zone7_tex"
+      "zone0Tex",
+      "zone1Tex",
+      "zone2Tex",
+      "zone3Tex",
+      "zone4Tex",
+      "zone5Tex",
+      "zone6Tex",
+      "zone7Tex"
     ],
     "hasInputTex": false,
     "mrt": false,
@@ -3564,7 +3463,7 @@
     "compute": false,
     "staged": false,
     "hasDefault": true,
-    "defaultProgram": "search synth\n\nnoise(ridges: true).write(o1)\nperlin(scale: 50).write(o2)\n\nremap(bgColor: #336699, bgAlpha: 1, zoneCount: 8, smoothEdge: 0.1,\n  zone0_tex: read(o1), zone0_count: 4, zone0_v0: [0.2, 0.44, 0.04, 0.46], zone0_v1: [0.06, 0.06, 0.22, 0.04],\n  zone1_tex: read(o2), zone1_count: 4, zone1_v0: [0.46, 0.44, 0.28, 0.44], zone1_v1: [0.28, 0.06, 0.46, 0.06],\n  zone2_tex: read(o1), zone2_count: 4, zone2_v0: [0.72, 0.44, 0.52, 0.42], zone2_v1: [0.5, 0.06, 0.7, 0.08],\n  zone3_tex: read(o2), zone3_count: 4, zone3_v0: [0.92, 0.44, 0.76, 0.46], zone3_v1: [0.78, 0.06, 0.94, 0.04],\n  zone4_tex: read(o1), zone4_count: 4, zone4_v0: [0.22, 0.94, 0.04, 0.94], zone4_v1: [0.04, 0.56, 0.22, 0.56],\n  zone5_tex: read(o2), zone5_count: 4, zone5_v0: [0.48, 0.94, 0.28, 0.92], zone5_v1: [0.26, 0.56, 0.46, 0.58],\n  zone6_tex: read(o1), zone6_count: 4, zone6_v0: [0.68, 0.94, 0.52, 0.96], zone6_v1: [0.54, 0.56, 0.7, 0.54],\n  zone7_tex: read(o2), zone7_count: 4, zone7_v0: [0.94, 0.94, 0.76, 0.94], zone7_v1: [0.76, 0.56, 0.94, 0.56]\n).write(o0)\nrender(o0)",
+    "defaultProgram": "search synth\n\nnoise(ridges: true).write(o1)\nperlin(scale: 50).write(o2)\n\nremap(bgColor: #336699, bgAlpha: 1, zoneCount: 8, smoothEdge: 0.1,\n  zone0Tex: read(o1), zone0_count: 4, zone0_v0: [0.2, 0.44, 0.04, 0.46], zone0_v1: [0.06, 0.06, 0.22, 0.04],\n  zone1Tex: read(o2), zone1_count: 4, zone1_v0: [0.46, 0.44, 0.28, 0.44], zone1_v1: [0.28, 0.06, 0.46, 0.06],\n  zone2Tex: read(o1), zone2_count: 4, zone2_v0: [0.72, 0.44, 0.52, 0.42], zone2_v1: [0.5, 0.06, 0.7, 0.08],\n  zone3Tex: read(o2), zone3_count: 4, zone3_v0: [0.92, 0.44, 0.76, 0.46], zone3_v1: [0.78, 0.06, 0.94, 0.04],\n  zone4Tex: read(o1), zone4_count: 4, zone4_v0: [0.22, 0.94, 0.04, 0.94], zone4_v1: [0.04, 0.56, 0.22, 0.56],\n  zone5Tex: read(o2), zone5_count: 4, zone5_v0: [0.48, 0.94, 0.28, 0.92], zone5_v1: [0.26, 0.56, 0.46, 0.58],\n  zone6Tex: read(o1), zone6_count: 4, zone6_v0: [0.68, 0.94, 0.52, 0.96], zone6_v1: [0.54, 0.56, 0.7, 0.54],\n  zone7Tex: read(o2), zone7_count: 4, zone7_v0: [0.94, 0.94, 0.76, 0.94], zone7_v1: [0.76, 0.56, 0.94, 0.56]\n).write(o0)\nrender(o0)",
     "seed": false,
     "have": true
   },
@@ -3684,7 +3583,7 @@
     "role": "mixer",
     "threeD": false,
     "surfaceParams": [
-      "tex"
+      "colorTex"
     ],
     "hasInputTex": true,
     "mrt": false,
@@ -3795,7 +3694,7 @@
     "threeD": true,
     "surfaceParams": [
       "heightTex",
-      "tex"
+      "colorTex"
     ],
     "hasInputTex": false,
     "mrt": true,
@@ -3803,7 +3702,7 @@
     "compute": true,
     "staged": true,
     "hasDefault": true,
-    "defaultProgram": "search synth, synth3d, render\n\nnoise(scaleX: 90, scaleY: 90, colorMode: mono, speed: 0).write(o1)\ngradient(type: fourCorners, color1: #006e94, color2: #24e4ff, color3: #bcff46, color4: #efffff).write(o2)\nheightmap3d(heightTex: read(o1), tex: read(o2)).renderLandscape3d(panY: -0.18).write(o0)\nrender(o0)",
+    "defaultProgram": "search synth, synth3d, render\n\nnoise(scaleX: 90, scaleY: 90, colorMode: mono, speed: 0).write(o1)\ngradient(type: fourCorners, color1: #006e94, color2: #24e4ff, color3: #bcff46, color4: #efffff).write(o2)\nheightmap3d(heightTex: read(o1), colorTex: read(o2)).renderLandscape3d(panY: -0.18).write(o0)\nrender(o0)",
     "seed": false,
     "have": false
   },

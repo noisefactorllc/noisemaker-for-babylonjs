@@ -49,7 +49,7 @@ test('upstream tile contracts render through BabylonBackend', { timeout: 300000 
     for (const [mode, amount] of modes) {
       for (const scale of ['cga', 'subpixel'].includes(mode) ? [1, 3] : [1]) {
         await t.test(mode + ' uses full-image pixels at renderScale ' + scale, async () => {
-          const fat = await exportFatGraph('search classicNoisedeck\nnoise(seed: 1).effects(effect: ' +
+          const fat = await exportFatGraph('search synth, classicNoisedeck\nnoise(seed: 1).effects(effect: ' +
             mode + ', effectAmt: ' + amount + ').write(o0)\nrender(o0)')
           // Scaled subpixels snap to 24px cells; their input halo must exceed that reach.
           const fullSize = scale === 3 ? 256 : 128
@@ -87,7 +87,7 @@ test('upstream tile contracts render through BabylonBackend', { timeout: 300000 
     }
 
     await t.test('zoomBlur stays inside its 256px tile halo', async () => {
-      const fat = await exportFatGraph('search classicNoisedeck\nnoise(seed: 1).effects(effect: zoomBlur, effectAmt: 20).write(o0)\nrender(o0)')
+      const fat = await exportFatGraph('search synth, classicNoisedeck\nnoise(seed: 1).effects(effect: zoomBlur, effectAmt: 20).write(o0)\nrender(o0)')
       const a = await render(fat, 1024, { offset: [1024, 1024], fullResolution: [8192, 8192] },
         { x: 480, y: 480, size: 64 })
       const b = await render(fat, 2048, { offset: [512, 512], fullResolution: [8192, 8192] },

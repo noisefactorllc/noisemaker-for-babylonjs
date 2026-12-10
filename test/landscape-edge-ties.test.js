@@ -25,10 +25,10 @@ render(o0)`
 
 // Orthographic view of a cliff that faces +z. The frame is an odd number of pixels wide,
 // so the rays of its center column cross x and z boundaries at one distance all the way.
-const centerCliff = { width: 129, fill: [0, 8, 16, 8], dsl: cliffProgram('lightDirection: vec3(0, 0, 1)') }
+const centerCliff = { width: 129, fill: [0, 8, 16, 8], dsl: cliffProgram('viewMode: ortho, rotation: vec3(0, 0, 0), lightDirection: vec3(0, 0, 1)') }
 // Perspective view, from the volume's axis, of a cliff that faces -x. Every ray of the
 // screen diagonal crosses x and y boundaries at one distance.
-const diagonalCliff = { width: 128, fill: [12, 0, 4, 16], dsl: cliffProgram('viewMode: perspective, rotateX: 0, lightDirection: vec3(-1, 0, 0)') }
+const diagonalCliff = { width: 128, fill: [0, 8, 16, 8], dsl: cliffProgram('viewMode: perspective, rotation: vec3(0, 0, 0), lightDirection: vec3(0, 0, 1)') }
 
 function pixel (frame, width, x, y) {
   const at = (y * width + x) * 4
@@ -57,6 +57,7 @@ test('a voxel ray through an edge shows the face the neighboring voxels leave ex
       return result.data
     }, { fat, size, fill, reference }).catch(e => { throw new Error(e.message + (errs.length ? '\nconsole:\n' + errs.join('\n') : '')) })
 
+    const diagonalFrames = {}
     for (const [label, reference] of [['BabylonBackend', false], ['WebGL2Backend reference', true]]) {
       // Orthographic view, center column. Where the pixels on both sides of the center
       // column look at the cliff face, so does the column.
@@ -70,14 +71,28 @@ test('a voxel ray through an edge shows the face the neighboring voxels leave ex
       const offFace = faceRows.filter(y => pixel(centerFrame, centerCliff.width, middle, y) !== WHITE)
       assert.deepEqual(offFace, [], `${label}: the center column looks at the lit cliff face through voxel edges, and ${offFace.length} of its ${faceRows.length} pixels there show ${offFace.length ? pixel(centerFrame, centerCliff.width, middle, offFace[0]) : ''}`)
 
-      // Perspective view, screen diagonal. The diagonal pixels look at the cliff face
-      // through its voxel edges; the pixels beside them do not.
+      // Perspective view, screen diagonal. Each pixel of the diagonal sits on a voxel
+      // edge; the two pixels that share its row and column face the cliff squarely.
+      // Where both of those show the lit face, the diagonal pixel must show it too.
       const diagonalFat = await exportFatGraph(diagonalCliff.dsl)
       const diagonalFrame = await render(diagonalFat, diagonalCliff.width, diagonalCliff.fill, reference)
-      for (const at of [92, 96, 100]) {
-        const beside = [pixel(diagonalFrame, diagonalCliff.width, at - 1, at), pixel(diagonalFrame, diagonalCliff.width, at + 1, at)]
-        assert.deepEqual(beside, [WHITE, WHITE], `${label}: the pixels beside ${at},${at} must look at the lit cliff face (saw ${beside.join(' / ')})`)
-        assert.equal(pixel(diagonalFrame, diagonalCliff.width, at, at), WHITE, `${label}: pixel ${at},${at} looks at the lit cliff face through a voxel edge`)
+      diagonalFrames[label] = diagonalFrame
+      const size = diagonalCliff.width
+      const mid = (size - 1) / 2
+      const diagonalRows = []
+      for (let y = 1; y < size - 1; y++) {
+        const x = Math.round(mid + (y - mid))
+        if (x < 1 || x >= size - 1) continue
+        if (pixel(diagonalFrame, size, x - 1, y) === WHITE && pixel(diagonalFrame, size, x, y - 1) === WHITE) {
+          diagonalRows.push({ x, y })
+        }
+      }
+      assert.ok(diagonalRows.length > 8, `${label}: the diagonal must cross the lit cliff face (found ${diagonalRows.length} rows)`)
+      const offDiagonal = diagonalRows.filter(({ x, y }) => pixel(diagonalFrame, size, x, y) !== WHITE)
+      assert.deepEqual(offDiagonal, [], `${label}: the diagonal shows the lit cliff face through voxel edges, and ${offDiagonal.length} of its ${diagonalRows.length} pixels there show ${offDiagonal.length ? pixel(diagonalFrame, size, offDiagonal[0].x, offDiagonal[0].y) : ''}`)
+      if (reference) {
+        assert.deepEqual(diagonalFrames['BabylonBackend'], diagonalFrame,
+          'both backends render the perspective view pixel for pixel')
       }
     }
     assert.deepEqual(errs, [], 'no console or page errors')

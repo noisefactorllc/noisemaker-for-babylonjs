@@ -19,7 +19,7 @@
   },
   {
     "program": "alphaMask",
-    "effect": "mixer/alphaMask",
+    "effect": "filter/alphaMask",
     "mode": "default",
     "golden": "parity/out/alphaMask.golden.png",
     "candidate": "parity/out/alphaMask.candidate.png",
@@ -37,7 +37,7 @@
   },
   {
     "program": "applyMode",
-    "effect": "mixer/applyMode",
+    "effect": "filter/applyMode",
     "mode": "default",
     "golden": "parity/out/applyMode.golden.png",
     "candidate": "parity/out/applyMode.candidate.png",
@@ -55,7 +55,7 @@
   },
   {
     "program": "attractor",
-    "effect": "points/attractor",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/attractor.golden.png",
     "candidate": "parity/out/attractor.candidate.png",
@@ -73,7 +73,7 @@
   },
   {
     "program": "billboard_flow",
-    "effect": null,
+    "effect": "filter/pointsBillboardRender",
     "mode": "default",
     "golden": "parity/out/billboard_flow.golden.png",
     "candidate": "parity/out/billboard_flow.candidate.png",
@@ -91,7 +91,7 @@
   },
   {
     "program": "bitwise",
-    "effect": "synth/bitwise",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/bitwise.golden.png",
     "candidate": "parity/out/bitwise.candidate.png",
@@ -109,7 +109,7 @@
   },
   {
     "program": "blendMode",
-    "effect": "mixer/blendMode",
+    "effect": "filter/blendMode",
     "mode": "default",
     "golden": "parity/out/blendMode.golden.png",
     "candidate": "parity/out/blendMode.candidate.png",
@@ -163,7 +163,7 @@
   },
   {
     "program": "buddhabrot",
-    "effect": "points/buddhabrot",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/buddhabrot.golden.png",
     "candidate": "parity/out/buddhabrot.candidate.png",
@@ -199,7 +199,7 @@
   },
   {
     "program": "ca3d",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/ca3d.golden.png",
     "candidate": "parity/out/ca3d.candidate.png",
@@ -235,7 +235,7 @@
   },
   {
     "program": "cell",
-    "effect": "synth/cell",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/cell.golden.png",
     "candidate": "parity/out/cell.candidate.png",
@@ -253,7 +253,7 @@
   },
   {
     "program": "cell3d_lit",
-    "effect": null,
+    "effect": "filter/renderLit3d",
     "mode": "default",
     "golden": "parity/out/cell3d_lit.golden.png",
     "candidate": "parity/out/cell3d_lit.candidate.png",
@@ -271,7 +271,7 @@
   },
   {
     "program": "cell3d_r",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/cell3d_r.golden.png",
     "candidate": "parity/out/cell3d_r.candidate.png",
@@ -289,7 +289,7 @@
   },
   {
     "program": "cellSplit",
-    "effect": "mixer/cellSplit",
+    "effect": "filter/cellSplit",
     "mode": "default",
     "golden": "parity/out/cellSplit.golden.png",
     "candidate": "parity/out/cellSplit.candidate.png",
@@ -307,7 +307,7 @@
   },
   {
     "program": "cellularAutomata",
-    "effect": "synth/cellularAutomata",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/cellularAutomata.golden.png",
     "candidate": "parity/out/cellularAutomata.candidate.png",
@@ -325,7 +325,7 @@
   },
   {
     "program": "centerMask",
-    "effect": "mixer/centerMask",
+    "effect": "filter/centerMask",
     "mode": "default",
     "golden": "parity/out/centerMask.golden.png",
     "candidate": "parity/out/centerMask.candidate.png",
@@ -361,7 +361,7 @@
   },
   {
     "program": "channelCombine",
-    "effect": "mixer/channelCombine",
+    "effect": "filter/channelCombine",
     "mode": "default",
     "golden": "parity/out/channelCombine.golden.png",
     "candidate": "parity/out/channelCombine.candidate.png",
@@ -451,7 +451,7 @@
   },
   {
     "program": "cnd_bitEffects",
-    "effect": "classicNoisedeck/bitEffects",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/cnd_bitEffects.golden.png",
     "candidate": "parity/out/cnd_bitEffects.candidate.png",
@@ -468,44 +468,8 @@
     }
   },
   {
-    "program": "cnd_caustic",
-    "effect": "classicNoisedeck/caustic",
-    "mode": "default",
-    "golden": "parity/out/cnd_caustic.golden.png",
-    "candidate": "parity/out/cnd_caustic.candidate.png",
-    "status": "PASS",
-    "max_abs_diff": 0.0,
-    "mean_abs_diff": 0.0,
-    "ssim": 1.0,
-    "passed": true,
-    "skipped": false,
-    "policy": {
-      "tolerance": 0.0,
-      "ssim_min": 0.999,
-      "reason": "strict byte-exact comparison passed"
-    }
-  },
-  {
-    "program": "cnd_cellNoise",
-    "effect": "classicNoisedeck/cellNoise",
-    "mode": "default",
-    "golden": "parity/out/cnd_cellNoise.golden.png",
-    "candidate": "parity/out/cnd_cellNoise.candidate.png",
-    "status": "PASS",
-    "max_abs_diff": 0.0,
-    "mean_abs_diff": 0.0,
-    "ssim": 1.0,
-    "passed": true,
-    "skipped": false,
-    "policy": {
-      "tolerance": 0.0,
-      "ssim_min": 0.999,
-      "reason": "strict byte-exact comparison passed"
-    }
-  },
-  {
     "program": "cnd_cellRefract",
-    "effect": "classicNoisedeck/cellRefract",
+    "effect": "filter/cellRefract",
     "mode": "default",
     "golden": "parity/out/cnd_cellRefract.golden.png",
     "candidate": "parity/out/cnd_cellRefract.candidate.png",
@@ -523,7 +487,7 @@
   },
   {
     "program": "cnd_coalesce",
-    "effect": "classicNoisedeck/coalesce",
+    "effect": "filter/coalesce",
     "mode": "default",
     "golden": "parity/out/cnd_coalesce.golden.png",
     "candidate": "parity/out/cnd_coalesce.candidate.png",
@@ -541,7 +505,7 @@
   },
   {
     "program": "cnd_colorLab",
-    "effect": "classicNoisedeck/colorLab",
+    "effect": "filter/colorLab",
     "mode": "default",
     "golden": "parity/out/cnd_colorLab.golden.png",
     "candidate": "parity/out/cnd_colorLab.candidate.png",
@@ -559,7 +523,7 @@
   },
   {
     "program": "cnd_composite",
-    "effect": "classicNoisedeck/composite",
+    "effect": "filter/composite",
     "mode": "default",
     "golden": "parity/out/cnd_composite.golden.png",
     "candidate": "parity/out/cnd_composite.candidate.png",
@@ -577,7 +541,7 @@
   },
   {
     "program": "cnd_effects",
-    "effect": "classicNoisedeck/effects",
+    "effect": "filter/effects",
     "mode": "default",
     "golden": "parity/out/cnd_effects.golden.png",
     "candidate": "parity/out/cnd_effects.candidate.png",
@@ -595,7 +559,7 @@
   },
   {
     "program": "cnd_fractal",
-    "effect": "classicNoisedeck/fractal",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/cnd_fractal.golden.png",
     "candidate": "parity/out/cnd_fractal.candidate.png",
@@ -613,7 +577,7 @@
   },
   {
     "program": "cnd_glitch",
-    "effect": "classicNoisedeck/glitch",
+    "effect": "filter/glitch",
     "mode": "default",
     "golden": "parity/out/cnd_glitch.golden.png",
     "candidate": "parity/out/cnd_glitch.candidate.png",
@@ -631,7 +595,7 @@
   },
   {
     "program": "cnd_kaleido",
-    "effect": "classicNoisedeck/kaleido",
+    "effect": "filter/kaleido",
     "mode": "default",
     "golden": "parity/out/cnd_kaleido.golden.png",
     "candidate": "parity/out/cnd_kaleido.candidate.png",
@@ -649,7 +613,7 @@
   },
   {
     "program": "cnd_lensDistortion",
-    "effect": "classicNoisedeck/lensDistortion",
+    "effect": "filter/lensDistortion",
     "mode": "default",
     "golden": "parity/out/cnd_lensDistortion.golden.png",
     "candidate": "parity/out/cnd_lensDistortion.candidate.png",
@@ -666,62 +630,8 @@
     }
   },
   {
-    "program": "cnd_moodscape",
-    "effect": "classicNoisedeck/moodscape",
-    "mode": "default",
-    "golden": "parity/out/cnd_moodscape.golden.png",
-    "candidate": "parity/out/cnd_moodscape.candidate.png",
-    "status": "PASS",
-    "max_abs_diff": 0.0,
-    "mean_abs_diff": 0.0,
-    "ssim": 1.0,
-    "passed": true,
-    "skipped": false,
-    "policy": {
-      "tolerance": 0.0,
-      "ssim_min": 0.999,
-      "reason": "strict byte-exact comparison passed"
-    }
-  },
-  {
-    "program": "cnd_noise",
-    "effect": "classicNoisedeck/noise",
-    "mode": "default",
-    "golden": "parity/out/cnd_noise.golden.png",
-    "candidate": "parity/out/cnd_noise.candidate.png",
-    "status": "PASS",
-    "max_abs_diff": 0.0,
-    "mean_abs_diff": 0.0,
-    "ssim": 1.0,
-    "passed": true,
-    "skipped": false,
-    "policy": {
-      "tolerance": 0.0,
-      "ssim_min": 0.999,
-      "reason": "strict byte-exact comparison passed"
-    }
-  },
-  {
-    "program": "cnd_noise3d",
-    "effect": "classicNoisedeck/noise3d",
-    "mode": "default",
-    "golden": "parity/out/cnd_noise3d.golden.png",
-    "candidate": "parity/out/cnd_noise3d.candidate.png",
-    "status": "PASS",
-    "max_abs_diff": 0.0,
-    "mean_abs_diff": 0.0,
-    "ssim": 1.0,
-    "passed": true,
-    "skipped": false,
-    "policy": {
-      "tolerance": 0.0,
-      "ssim_min": 0.999,
-      "reason": "strict byte-exact comparison passed"
-    }
-  },
-  {
     "program": "cnd_refract",
-    "effect": "classicNoisedeck/refract",
+    "effect": "filter/refract",
     "mode": "default",
     "golden": "parity/out/cnd_refract.golden.png",
     "candidate": "parity/out/cnd_refract.candidate.png",
@@ -739,7 +649,7 @@
   },
   {
     "program": "cnd_shapeMixer",
-    "effect": "classicNoisedeck/shapeMixer",
+    "effect": "filter/shapeMixer",
     "mode": "default",
     "golden": "parity/out/cnd_shapeMixer.golden.png",
     "candidate": "parity/out/cnd_shapeMixer.candidate.png",
@@ -756,47 +666,11 @@
     }
   },
   {
-    "program": "cnd_shapes",
-    "effect": "classicNoisedeck/shapes",
-    "mode": "default",
-    "golden": "parity/out/cnd_shapes.golden.png",
-    "candidate": "parity/out/cnd_shapes.candidate.png",
-    "status": "PASS",
-    "max_abs_diff": 0.0,
-    "mean_abs_diff": 0.0,
-    "ssim": 1.0,
-    "passed": true,
-    "skipped": false,
-    "policy": {
-      "tolerance": 0.0,
-      "ssim_min": 0.999,
-      "reason": "strict byte-exact comparison passed"
-    }
-  },
-  {
     "program": "cnd_shapes3d",
-    "effect": "classicNoisedeck/shapes3d",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/cnd_shapes3d.golden.png",
     "candidate": "parity/out/cnd_shapes3d.candidate.png",
-    "status": "PASS",
-    "max_abs_diff": 0.0,
-    "mean_abs_diff": 0.0,
-    "ssim": 1.0,
-    "passed": true,
-    "skipped": false,
-    "policy": {
-      "tolerance": 0.0,
-      "ssim_min": 0.999,
-      "reason": "strict byte-exact comparison passed"
-    }
-  },
-  {
-    "program": "cnd_splat",
-    "effect": "classicNoisedeck/splat",
-    "mode": "default",
-    "golden": "parity/out/cnd_splat.golden.png",
-    "candidate": "parity/out/cnd_splat.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -901,7 +775,7 @@
   },
   {
     "program": "cube3d",
-    "effect": null,
+    "effect": "filter/renderCubemap3d",
     "mode": "default",
     "golden": "parity/out/cube3d.golden.png",
     "candidate": "parity/out/cube3d.candidate.png",
@@ -919,7 +793,7 @@
   },
   {
     "program": "cubeSurface",
-    "effect": null,
+    "effect": "filter/renderCubemapSurface",
     "mode": "default",
     "golden": "parity/out/cubeSurface.golden.png",
     "candidate": "parity/out/cubeSurface.candidate.png",
@@ -937,7 +811,7 @@
   },
   {
     "program": "curl",
-    "effect": "synth/curl",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/curl.golden.png",
     "candidate": "parity/out/curl.candidate.png",
@@ -1027,7 +901,7 @@
   },
   {
     "program": "distortion",
-    "effect": "mixer/distortion",
+    "effect": "filter/distortion",
     "mode": "default",
     "golden": "parity/out/distortion.golden.png",
     "candidate": "parity/out/distortion.candidate.png",
@@ -1064,7 +938,7 @@
   {
     "program": "dither_bayer2x2",
     "effect": "filter/dither",
-    "mode": "type: bayer2x2",
+    "mode": "bayer2x2",
     "golden": "parity/out/dither_bayer2x2.golden.png",
     "candidate": "parity/out/dither_bayer2x2.candidate.png",
     "status": "PASS",
@@ -1082,7 +956,7 @@
   {
     "program": "dither_bayer4x4",
     "effect": "filter/dither",
-    "mode": "type: bayer4x4",
+    "mode": "bayer4x4",
     "golden": "parity/out/dither_bayer4x4.golden.png",
     "candidate": "parity/out/dither_bayer4x4.candidate.png",
     "status": "PASS",
@@ -1100,7 +974,7 @@
   {
     "program": "dither_bayer8x8",
     "effect": "filter/dither",
-    "mode": "type: bayer8x8",
+    "mode": "bayer8x8",
     "golden": "parity/out/dither_bayer8x8.golden.png",
     "candidate": "parity/out/dither_bayer8x8.candidate.png",
     "status": "PASS",
@@ -1118,7 +992,7 @@
   {
     "program": "dither_crosshatch",
     "effect": "filter/dither",
-    "mode": "type: crosshatch",
+    "mode": "crosshatch",
     "golden": "parity/out/dither_crosshatch.golden.png",
     "candidate": "parity/out/dither_crosshatch.candidate.png",
     "status": "PASS",
@@ -1136,7 +1010,7 @@
   {
     "program": "dither_dot",
     "effect": "filter/dither",
-    "mode": "type: dot",
+    "mode": "dot",
     "golden": "parity/out/dither_dot.golden.png",
     "candidate": "parity/out/dither_dot.candidate.png",
     "status": "PASS",
@@ -1154,7 +1028,7 @@
   {
     "program": "dither_errorDiffusion",
     "effect": "filter/dither",
-    "mode": "type: errorDiffusion",
+    "mode": "errorDiffusion",
     "golden": "parity/out/dither_errorDiffusion.golden.png",
     "candidate": "parity/out/dither_errorDiffusion.candidate.png",
     "status": "PASS",
@@ -1172,7 +1046,7 @@
   {
     "program": "dither_line",
     "effect": "filter/dither",
-    "mode": "type: line",
+    "mode": "line",
     "golden": "parity/out/dither_line.golden.png",
     "candidate": "parity/out/dither_line.candidate.png",
     "status": "PASS",
@@ -1190,7 +1064,7 @@
   {
     "program": "dither_noise",
     "effect": "filter/dither",
-    "mode": "type: noise",
+    "mode": "noise",
     "golden": "parity/out/dither_noise.golden.png",
     "candidate": "parity/out/dither_noise.candidate.png",
     "status": "PASS",
@@ -1208,7 +1082,7 @@
   {
     "program": "dither_palette_amberMonitor",
     "effect": "filter/dither",
-    "mode": "palette: amberMonitor",
+    "mode": "palette_amberMonitor",
     "golden": "parity/out/dither_palette_amberMonitor.golden.png",
     "candidate": "parity/out/dither_palette_amberMonitor.candidate.png",
     "status": "PASS",
@@ -1226,7 +1100,7 @@
   {
     "program": "dither_palette_appleII",
     "effect": "filter/dither",
-    "mode": "palette: appleII",
+    "mode": "palette_appleII",
     "golden": "parity/out/dither_palette_appleII.golden.png",
     "candidate": "parity/out/dither_palette_appleII.candidate.png",
     "status": "PASS",
@@ -1244,7 +1118,7 @@
   {
     "program": "dither_palette_cgaPalette1",
     "effect": "filter/dither",
-    "mode": "palette: cgaPalette1",
+    "mode": "palette_cgaPalette1",
     "golden": "parity/out/dither_palette_cgaPalette1.golden.png",
     "candidate": "parity/out/dither_palette_cgaPalette1.candidate.png",
     "status": "PASS",
@@ -1262,7 +1136,7 @@
   {
     "program": "dither_palette_commodore64",
     "effect": "filter/dither",
-    "mode": "palette: commodore64",
+    "mode": "palette_commodore64",
     "golden": "parity/out/dither_palette_commodore64.golden.png",
     "candidate": "parity/out/dither_palette_commodore64.candidate.png",
     "status": "PASS",
@@ -1280,7 +1154,7 @@
   {
     "program": "dither_palette_dotMatrixGreen",
     "effect": "filter/dither",
-    "mode": "palette: dotMatrixGreen",
+    "mode": "palette_dotMatrixGreen",
     "golden": "parity/out/dither_palette_dotMatrixGreen.golden.png",
     "candidate": "parity/out/dither_palette_dotMatrixGreen.candidate.png",
     "status": "PASS",
@@ -1298,7 +1172,7 @@
   {
     "program": "dither_palette_ega",
     "effect": "filter/dither",
-    "mode": "palette: ega",
+    "mode": "palette_ega",
     "golden": "parity/out/dither_palette_ega.golden.png",
     "candidate": "parity/out/dither_palette_ega.candidate.png",
     "status": "PASS",
@@ -1316,7 +1190,7 @@
   {
     "program": "dither_palette_monochrome",
     "effect": "filter/dither",
-    "mode": "palette: monochrome",
+    "mode": "palette_monochrome",
     "golden": "parity/out/dither_palette_monochrome.golden.png",
     "candidate": "parity/out/dither_palette_monochrome.candidate.png",
     "status": "PASS",
@@ -1334,7 +1208,7 @@
   {
     "program": "dither_palette_pico8",
     "effect": "filter/dither",
-    "mode": "palette: pico8",
+    "mode": "palette_pico8",
     "golden": "parity/out/dither_palette_pico8.golden.png",
     "candidate": "parity/out/dither_palette_pico8.candidate.png",
     "status": "PASS",
@@ -1352,7 +1226,7 @@
   {
     "program": "dither_palette_zxSpectrum",
     "effect": "filter/dither",
-    "mode": "palette: zxSpectrum",
+    "mode": "palette_zxSpectrum",
     "golden": "parity/out/dither_palette_zxSpectrum.golden.png",
     "candidate": "parity/out/dither_palette_zxSpectrum.candidate.png",
     "status": "PASS",
@@ -1369,7 +1243,7 @@
   },
   {
     "program": "dla",
-    "effect": "points/dla",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/dla.golden.png",
     "candidate": "parity/out/dla.candidate.png",
@@ -1406,7 +1280,7 @@
   {
     "program": "edge_bold",
     "effect": "filter/edge",
-    "mode": "kernel: bold",
+    "mode": "bold",
     "golden": "parity/out/edge_bold.golden.png",
     "candidate": "parity/out/edge_bold.candidate.png",
     "status": "PASS",
@@ -1424,7 +1298,7 @@
   {
     "program": "edge_contour",
     "effect": "filter/edge",
-    "mode": "kernel: contour",
+    "mode": "contour",
     "golden": "parity/out/edge_contour.golden.png",
     "candidate": "parity/out/edge_contour.candidate.png",
     "status": "PASS",
@@ -1442,7 +1316,7 @@
   {
     "program": "edge_contour_upper",
     "effect": "filter/edge",
-    "mode": "kernel: contour, contourSide: upper",
+    "mode": "contour_upper",
     "golden": "parity/out/edge_contour_upper.golden.png",
     "candidate": "parity/out/edge_contour_upper.candidate.png",
     "status": "PASS",
@@ -1460,7 +1334,7 @@
   {
     "program": "edge_fine",
     "effect": "filter/edge",
-    "mode": "kernel: fine",
+    "mode": "fine",
     "golden": "parity/out/edge_fine.golden.png",
     "candidate": "parity/out/edge_fine.candidate.png",
     "status": "PASS",
@@ -1496,7 +1370,7 @@
   {
     "program": "emboss_color",
     "effect": "filter/emboss",
-    "mode": "style: color",
+    "mode": "color",
     "golden": "parity/out/emboss_color.golden.png",
     "candidate": "parity/out/emboss_color.candidate.png",
     "status": "PASS",
@@ -1514,7 +1388,7 @@
   {
     "program": "emboss_gray",
     "effect": "filter/emboss",
-    "mode": "style: gray",
+    "mode": "gray",
     "golden": "parity/out/emboss_gray.golden.png",
     "candidate": "parity/out/emboss_gray.candidate.png",
     "status": "PASS",
@@ -1550,7 +1424,7 @@
   {
     "program": "extrude_blocks",
     "effect": "filter/extrude",
-    "mode": "type: blocks",
+    "mode": "blocks",
     "golden": "parity/out/extrude_blocks.golden.png",
     "candidate": "parity/out/extrude_blocks.candidate.png",
     "status": "PASS",
@@ -1568,7 +1442,7 @@
   {
     "program": "extrude_depthRandom",
     "effect": "filter/extrude",
-    "mode": "depthSource: random",
+    "mode": "depthRandom",
     "golden": "parity/out/extrude_depthRandom.golden.png",
     "candidate": "parity/out/extrude_depthRandom.candidate.png",
     "status": "PASS",
@@ -1586,7 +1460,7 @@
   {
     "program": "extrude_pyramids",
     "effect": "filter/extrude",
-    "mode": "type: pyramids",
+    "mode": "pyramids",
     "golden": "parity/out/extrude_pyramids.golden.png",
     "candidate": "parity/out/extrude_pyramids.candidate.png",
     "status": "PASS",
@@ -1675,7 +1549,7 @@
   },
   {
     "program": "flock",
-    "effect": "points/flock",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/flock.golden.png",
     "candidate": "parity/out/flock.candidate.png",
@@ -1693,7 +1567,7 @@
   },
   {
     "program": "flow",
-    "effect": "points/flow",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/flow.golden.png",
     "candidate": "parity/out/flow.candidate.png",
@@ -1711,7 +1585,7 @@
   },
   {
     "program": "flow3d_r",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/flow3d_r.golden.png",
     "candidate": "parity/out/flow3d_r.candidate.png",
@@ -1729,7 +1603,7 @@
   },
   {
     "program": "flythrough3d_r",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/flythrough3d_r.golden.png",
     "candidate": "parity/out/flythrough3d_r.candidate.png",
@@ -1747,7 +1621,7 @@
   },
   {
     "program": "focusBlur",
-    "effect": "mixer/focusBlur",
+    "effect": "filter/focusBlur",
     "mode": "default",
     "golden": "parity/out/focusBlur.golden.png",
     "candidate": "parity/out/focusBlur.candidate.png",
@@ -1765,7 +1639,7 @@
   },
   {
     "program": "fractal3d_lit",
-    "effect": null,
+    "effect": "filter/renderLit3d",
     "mode": "default",
     "golden": "parity/out/fractal3d_lit.golden.png",
     "candidate": "parity/out/fractal3d_lit.candidate.png",
@@ -1783,7 +1657,7 @@
   },
   {
     "program": "fractal3d_r",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/fractal3d_r.golden.png",
     "candidate": "parity/out/fractal3d_r.candidate.png",
@@ -1819,7 +1693,7 @@
   },
   {
     "program": "gabor",
-    "effect": "synth/gabor",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/gabor.golden.png",
     "candidate": "parity/out/gabor.candidate.png",
@@ -1891,7 +1765,7 @@
   },
   {
     "program": "gradient",
-    "effect": "synth/gradient",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/gradient.golden.png",
     "candidate": "parity/out/gradient.candidate.png",
@@ -1964,7 +1838,7 @@
   {
     "program": "halftone_color",
     "effect": "filter/halftone",
-    "mode": "mode: color",
+    "mode": "color",
     "golden": "parity/out/halftone_color.golden.png",
     "candidate": "parity/out/halftone_color.candidate.png",
     "status": "PASS",
@@ -1982,7 +1856,7 @@
   {
     "program": "halftone_mono_circle",
     "effect": "filter/halftone",
-    "mode": "mode: mono, pattern: circle",
+    "mode": "mono_circle",
     "golden": "parity/out/halftone_mono_circle.golden.png",
     "candidate": "parity/out/halftone_mono_circle.candidate.png",
     "status": "PASS",
@@ -2000,7 +1874,7 @@
   {
     "program": "halftone_mono_dot",
     "effect": "filter/halftone",
-    "mode": "mode: mono, pattern: dot",
+    "mode": "mono_dot",
     "golden": "parity/out/halftone_mono_dot.golden.png",
     "candidate": "parity/out/halftone_mono_dot.candidate.png",
     "status": "PASS",
@@ -2018,7 +1892,7 @@
   {
     "program": "halftone_mono_line",
     "effect": "filter/halftone",
-    "mode": "mode: mono, pattern: line",
+    "mode": "mono_line",
     "golden": "parity/out/halftone_mono_line.golden.png",
     "candidate": "parity/out/halftone_mono_line.candidate.png",
     "status": "PASS",
@@ -2054,7 +1928,7 @@
   {
     "program": "hatch_chalkCharcoal",
     "effect": "filter/hatch",
-    "mode": "mode: chalkCharcoal",
+    "mode": "chalkCharcoal",
     "golden": "parity/out/hatch_chalkCharcoal.golden.png",
     "candidate": "parity/out/hatch_chalkCharcoal.candidate.png",
     "status": "PASS",
@@ -2072,7 +1946,7 @@
   {
     "program": "hatch_charcoal",
     "effect": "filter/hatch",
-    "mode": "mode: charcoal",
+    "mode": "charcoal",
     "golden": "parity/out/hatch_charcoal.golden.png",
     "candidate": "parity/out/hatch_charcoal.candidate.png",
     "status": "PASS",
@@ -2090,7 +1964,7 @@
   {
     "program": "hatch_coloredPencil",
     "effect": "filter/hatch",
-    "mode": "mode: coloredPencil",
+    "mode": "coloredPencil",
     "golden": "parity/out/hatch_coloredPencil.golden.png",
     "candidate": "parity/out/hatch_coloredPencil.candidate.png",
     "status": "PASS",
@@ -2126,7 +2000,7 @@
   {
     "program": "hatch_conte",
     "effect": "filter/hatch",
-    "mode": "mode: conte",
+    "mode": "conte",
     "golden": "parity/out/hatch_conte.golden.png",
     "candidate": "parity/out/hatch_conte.candidate.png",
     "status": "PASS",
@@ -2144,7 +2018,7 @@
   {
     "program": "hatch_crosshatch",
     "effect": "filter/hatch",
-    "mode": "mode: crosshatch",
+    "mode": "crosshatch",
     "golden": "parity/out/hatch_crosshatch.golden.png",
     "candidate": "parity/out/hatch_crosshatch.candidate.png",
     "status": "PASS",
@@ -2162,7 +2036,7 @@
   {
     "program": "hatch_pen",
     "effect": "filter/hatch",
-    "mode": "mode: pen",
+    "mode": "pen",
     "golden": "parity/out/hatch_pen.golden.png",
     "candidate": "parity/out/hatch_pen.candidate.png",
     "status": "PASS",
@@ -2287,7 +2161,7 @@
   },
   {
     "program": "hydraulic",
-    "effect": "points/hydraulic",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/hydraulic.golden.png",
     "candidate": "parity/out/hydraulic.candidate.png",
@@ -2324,7 +2198,7 @@
   {
     "program": "invert_full",
     "effect": "filter/invert",
-    "mode": "mode: full",
+    "mode": "full",
     "golden": "parity/out/invert_full.golden.png",
     "candidate": "parity/out/invert_full.candidate.png",
     "status": "PASS",
@@ -2342,7 +2216,7 @@
   {
     "program": "invert_solarize",
     "effect": "filter/invert",
-    "mode": "mode: solarize",
+    "mode": "solarize",
     "golden": "parity/out/invert_solarize.golden.png",
     "candidate": "parity/out/invert_solarize.candidate.png",
     "status": "PASS",
@@ -2359,7 +2233,7 @@
   },
   {
     "program": "julia",
-    "effect": "synth/julia",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/julia.golden.png",
     "candidate": "parity/out/julia.candidate.png",
@@ -2377,7 +2251,7 @@
   },
   {
     "program": "lenia",
-    "effect": "points/lenia",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/lenia.golden.png",
     "candidate": "parity/out/lenia.candidate.png",
@@ -2432,7 +2306,7 @@
   {
     "program": "lensFlare_moviePrime",
     "effect": "filter/lensFlare",
-    "mode": "lensType: moviePrime",
+    "mode": "moviePrime",
     "golden": "parity/out/lensFlare_moviePrime.golden.png",
     "candidate": "parity/out/lensFlare_moviePrime.candidate.png",
     "status": "PASS",
@@ -2450,7 +2324,7 @@
   {
     "program": "lensFlare_prime105",
     "effect": "filter/lensFlare",
-    "mode": "lensType: prime105",
+    "mode": "prime105",
     "golden": "parity/out/lensFlare_prime105.golden.png",
     "candidate": "parity/out/lensFlare_prime105.candidate.png",
     "status": "PASS",
@@ -2468,7 +2342,7 @@
   {
     "program": "lensFlare_prime35",
     "effect": "filter/lensFlare",
-    "mode": "lensType: prime35",
+    "mode": "prime35",
     "golden": "parity/out/lensFlare_prime35.golden.png",
     "candidate": "parity/out/lensFlare_prime35.candidate.png",
     "status": "PASS",
@@ -2486,7 +2360,7 @@
   {
     "program": "lensFlare_zoom50_300",
     "effect": "filter/lensFlare",
-    "mode": "lensType: zoom50_300",
+    "mode": "zoom50_300",
     "golden": "parity/out/lensFlare_zoom50_300.golden.png",
     "candidate": "parity/out/lensFlare_zoom50_300.candidate.png",
     "status": "PASS",
@@ -2521,7 +2395,7 @@
   },
   {
     "program": "life",
-    "effect": "points/life",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/life.golden.png",
     "candidate": "parity/out/life.candidate.png",
@@ -2575,7 +2449,7 @@
   },
   {
     "program": "loop_accum",
-    "effect": null,
+    "effect": "filter/loopEnd",
     "mode": "default",
     "golden": "parity/out/loop_accum.golden.png",
     "candidate": "parity/out/loop_accum.candidate.png",
@@ -2612,7 +2486,7 @@
   {
     "program": "lowPoly_border",
     "effect": "filter/lowPoly",
-    "mode": "borderWidth: 10",
+    "mode": "border",
     "golden": "parity/out/lowPoly_border.golden.png",
     "candidate": "parity/out/lowPoly_border.candidate.png",
     "status": "PASS",
@@ -2630,7 +2504,7 @@
   {
     "program": "lowPoly_distance2",
     "effect": "filter/lowPoly",
-    "mode": "mode: distance2",
+    "mode": "distance2",
     "golden": "parity/out/lowPoly_distance2.golden.png",
     "candidate": "parity/out/lowPoly_distance2.candidate.png",
     "status": "PASS",
@@ -2648,7 +2522,7 @@
   {
     "program": "lowPoly_distance3",
     "effect": "filter/lowPoly",
-    "mode": "mode: distance3",
+    "mode": "distance3",
     "golden": "parity/out/lowPoly_distance3.golden.png",
     "candidate": "parity/out/lowPoly_distance3.candidate.png",
     "status": "PASS",
@@ -2666,7 +2540,7 @@
   {
     "program": "lowPoly_edges",
     "effect": "filter/lowPoly",
-    "mode": "mode: edges",
+    "mode": "edges",
     "golden": "parity/out/lowPoly_edges.golden.png",
     "candidate": "parity/out/lowPoly_edges.candidate.png",
     "status": "PASS",
@@ -2684,7 +2558,7 @@
   {
     "program": "lowPoly_flat",
     "effect": "filter/lowPoly",
-    "mode": "mode: flat",
+    "mode": "flat",
     "golden": "parity/out/lowPoly_flat.golden.png",
     "candidate": "parity/out/lowPoly_flat.candidate.png",
     "status": "PASS",
@@ -2702,7 +2576,7 @@
   {
     "program": "lowPoly_light",
     "effect": "filter/lowPoly",
-    "mode": "lightIntensity: 50",
+    "mode": "light",
     "golden": "parity/out/lowPoly_light.golden.png",
     "candidate": "parity/out/lowPoly_light.candidate.png",
     "status": "PASS",
@@ -2719,7 +2593,7 @@
   },
   {
     "program": "mandala",
-    "effect": "synth/mandala",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/mandala.golden.png",
     "candidate": "parity/out/mandala.candidate.png",
@@ -2737,7 +2611,7 @@
   },
   {
     "program": "mandelbrot",
-    "effect": "synth/mandelbrot",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/mandelbrot.golden.png",
     "candidate": "parity/out/mandelbrot.candidate.png",
@@ -2755,7 +2629,7 @@
   },
   {
     "program": "mashup",
-    "effect": "mixer/mashup",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/mashup.golden.png",
     "candidate": "parity/out/mashup.candidate.png",
@@ -2773,7 +2647,7 @@
   },
   {
     "program": "media",
-    "effect": "synth/media",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/media.golden.png",
     "candidate": "parity/out/media.candidate.png",
@@ -2827,7 +2701,7 @@
   },
   {
     "program": "mesh_basic",
-    "effect": null,
+    "effect": "filter/meshRender",
     "mode": "default",
     "golden": "parity/out/mesh_basic.golden.png",
     "candidate": "parity/out/mesh_basic.candidate.png",
@@ -2863,7 +2737,7 @@
   },
   {
     "program": "mnca",
-    "effect": "synth/mnca",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/mnca.golden.png",
     "candidate": "parity/out/mnca.candidate.png",
@@ -2881,7 +2755,7 @@
   },
   {
     "program": "modPattern",
-    "effect": "synth/modPattern",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/modPattern.golden.png",
     "candidate": "parity/out/modPattern.candidate.png",
@@ -2918,7 +2792,7 @@
   {
     "program": "morphology_dilate_round",
     "effect": "filter/morphology",
-    "mode": "mode: dilate, shape: round",
+    "mode": "dilate_round",
     "golden": "parity/out/morphology_dilate_round.golden.png",
     "candidate": "parity/out/morphology_dilate_round.candidate.png",
     "status": "PASS",
@@ -2936,7 +2810,7 @@
   {
     "program": "morphology_dilate_square",
     "effect": "filter/morphology",
-    "mode": "mode: dilate, shape: square",
+    "mode": "dilate_square",
     "golden": "parity/out/morphology_dilate_square.golden.png",
     "candidate": "parity/out/morphology_dilate_square.candidate.png",
     "status": "PASS",
@@ -2954,7 +2828,7 @@
   {
     "program": "morphology_erode_round",
     "effect": "filter/morphology",
-    "mode": "mode: erode, shape: round",
+    "mode": "erode_round",
     "golden": "parity/out/morphology_erode_round.golden.png",
     "candidate": "parity/out/morphology_erode_round.candidate.png",
     "status": "PASS",
@@ -2972,7 +2846,7 @@
   {
     "program": "morphology_erode_square",
     "effect": "filter/morphology",
-    "mode": "mode: erode, shape: square",
+    "mode": "erode_square",
     "golden": "parity/out/morphology_erode_square.golden.png",
     "candidate": "parity/out/morphology_erode_square.candidate.png",
     "status": "PASS",
@@ -3008,7 +2882,7 @@
   {
     "program": "mosaicTiles_mosaic",
     "effect": "filter/mosaicTiles",
-    "mode": "mode: mosaic",
+    "mode": "mosaic",
     "golden": "parity/out/mosaicTiles_mosaic.golden.png",
     "candidate": "parity/out/mosaicTiles_mosaic.candidate.png",
     "status": "PASS",
@@ -3026,7 +2900,7 @@
   {
     "program": "mosaicTiles_shifted",
     "effect": "filter/mosaicTiles",
-    "mode": "mode: shifted",
+    "mode": "shifted",
     "golden": "parity/out/mosaicTiles_shifted.golden.png",
     "candidate": "parity/out/mosaicTiles_shifted.candidate.png",
     "status": "PASS",
@@ -3061,7 +2935,7 @@
   },
   {
     "program": "navierStokes",
-    "effect": "synth/navierStokes",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/navierStokes.golden.png",
     "candidate": "parity/out/navierStokes.candidate.png",
@@ -3079,7 +2953,7 @@
   },
   {
     "program": "newton",
-    "effect": "synth/newton",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/newton.golden.png",
     "candidate": "parity/out/newton.candidate.png",
@@ -3097,7 +2971,7 @@
   },
   {
     "program": "noise",
-    "effect": "synth/noise",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/noise.golden.png",
     "candidate": "parity/out/noise.candidate.png",
@@ -3115,7 +2989,7 @@
   },
   {
     "program": "noise3d_r",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/noise3d_r.golden.png",
     "candidate": "parity/out/noise3d_r.candidate.png",
@@ -3206,7 +3080,7 @@
   {
     "program": "oilPaint_daubs",
     "effect": "filter/oilPaint",
-    "mode": "mode: daubs",
+    "mode": "daubs",
     "golden": "parity/out/oilPaint_daubs.golden.png",
     "candidate": "parity/out/oilPaint_daubs.candidate.png",
     "status": "PASS",
@@ -3224,7 +3098,7 @@
   {
     "program": "oilPaint_dryBrush",
     "effect": "filter/oilPaint",
-    "mode": "mode: dryBrush",
+    "mode": "dryBrush",
     "golden": "parity/out/oilPaint_dryBrush.golden.png",
     "candidate": "parity/out/oilPaint_dryBrush.candidate.png",
     "status": "PASS",
@@ -3242,7 +3116,7 @@
   {
     "program": "oilPaint_facet",
     "effect": "filter/oilPaint",
-    "mode": "mode: facet",
+    "mode": "facet",
     "golden": "parity/out/oilPaint_facet.golden.png",
     "candidate": "parity/out/oilPaint_facet.candidate.png",
     "status": "PASS",
@@ -3260,7 +3134,7 @@
   {
     "program": "oilPaint_fresco",
     "effect": "filter/oilPaint",
-    "mode": "mode: fresco",
+    "mode": "fresco",
     "golden": "parity/out/oilPaint_fresco.golden.png",
     "candidate": "parity/out/oilPaint_fresco.candidate.png",
     "status": "PASS",
@@ -3278,7 +3152,7 @@
   {
     "program": "oilPaint_knife",
     "effect": "filter/oilPaint",
-    "mode": "mode: knife",
+    "mode": "knife",
     "golden": "parity/out/oilPaint_knife.golden.png",
     "candidate": "parity/out/oilPaint_knife.candidate.png",
     "status": "PASS",
@@ -3296,7 +3170,7 @@
   {
     "program": "oilPaint_sponge",
     "effect": "filter/oilPaint",
-    "mode": "mode: sponge",
+    "mode": "sponge",
     "golden": "parity/out/oilPaint_sponge.golden.png",
     "candidate": "parity/out/oilPaint_sponge.candidate.png",
     "status": "PASS",
@@ -3313,7 +3187,7 @@
   },
   {
     "program": "osc2d",
-    "effect": "synth/osc2d",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/osc2d.golden.png",
     "candidate": "parity/out/osc2d.candidate.png",
@@ -3385,7 +3259,7 @@
   },
   {
     "program": "palette3d_r",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/palette3d_r.golden.png",
     "candidate": "parity/out/palette3d_r.candidate.png",
@@ -3439,7 +3313,7 @@
   },
   {
     "program": "pattern",
-    "effect": "synth/pattern",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/pattern.golden.png",
     "candidate": "parity/out/pattern.candidate.png",
@@ -3457,7 +3331,7 @@
   },
   {
     "program": "patternMix",
-    "effect": "mixer/patternMix",
+    "effect": "filter/patternMix",
     "mode": "default",
     "golden": "parity/out/patternMix.golden.png",
     "candidate": "parity/out/patternMix.candidate.png",
@@ -3475,7 +3349,7 @@
   },
   {
     "program": "perlin",
-    "effect": "synth/perlin",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/perlin.golden.png",
     "candidate": "parity/out/perlin.candidate.png",
@@ -3511,7 +3385,7 @@
   },
   {
     "program": "physarum",
-    "effect": "points/physarum",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/physarum.golden.png",
     "candidate": "parity/out/physarum.candidate.png",
@@ -3529,7 +3403,7 @@
   },
   {
     "program": "physical",
-    "effect": "points/physical",
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/physical.golden.png",
     "candidate": "parity/out/physical.candidate.png",
@@ -3655,7 +3529,7 @@
   },
   {
     "program": "polygon",
-    "effect": "synth/polygon",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/polygon.golden.png",
     "candidate": "parity/out/polygon.candidate.png",
@@ -3692,7 +3566,7 @@
   {
     "program": "pondRipples_aroundCenter",
     "effect": "filter/pondRipples",
-    "mode": "style: aroundCenter",
+    "mode": "aroundCenter",
     "golden": "parity/out/pondRipples_aroundCenter.golden.png",
     "candidate": "parity/out/pondRipples_aroundCenter.candidate.png",
     "status": "PASS",
@@ -3710,7 +3584,7 @@
   {
     "program": "pondRipples_outFromCenter",
     "effect": "filter/pondRipples",
-    "mode": "style: outFromCenter",
+    "mode": "outFromCenter",
     "golden": "parity/out/pondRipples_outFromCenter.golden.png",
     "candidate": "parity/out/pondRipples_outFromCenter.candidate.png",
     "status": "PASS",
@@ -3728,7 +3602,7 @@
   {
     "program": "pondRipples_pondRipples",
     "effect": "filter/pondRipples",
-    "mode": "style: pondRipples",
+    "mode": "pondRipples",
     "golden": "parity/out/pondRipples_pondRipples.golden.png",
     "candidate": "parity/out/pondRipples_pondRipples.candidate.png",
     "status": "PASS",
@@ -3782,7 +3656,7 @@
   {
     "program": "pondRipples_wrap_clamp",
     "effect": "filter/pondRipples",
-    "mode": "wrap: clamp",
+    "mode": "wrap_clamp",
     "golden": "parity/out/pondRipples_wrap_clamp.golden.png",
     "candidate": "parity/out/pondRipples_wrap_clamp.candidate.png",
     "status": "PASS",
@@ -3800,7 +3674,7 @@
   {
     "program": "pondRipples_wrap_repeat",
     "effect": "filter/pondRipples",
-    "mode": "wrap: repeat",
+    "mode": "wrap_repeat",
     "golden": "parity/out/pondRipples_wrap_repeat.golden.png",
     "candidate": "parity/out/pondRipples_wrap_repeat.candidate.png",
     "status": "PASS",
@@ -3853,7 +3727,7 @@
   },
   {
     "program": "rd3d_r",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/rd3d_r.golden.png",
     "candidate": "parity/out/rd3d_r.candidate.png",
@@ -3871,7 +3745,7 @@
   },
   {
     "program": "reactionDiffusion",
-    "effect": "synth/reactionDiffusion",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/reactionDiffusion.golden.png",
     "candidate": "parity/out/reactionDiffusion.candidate.png",
@@ -3926,7 +3800,7 @@
   {
     "program": "relief_basRelief",
     "effect": "filter/relief",
-    "mode": "mode: basRelief",
+    "mode": "basRelief",
     "golden": "parity/out/relief_basRelief.golden.png",
     "candidate": "parity/out/relief_basRelief.candidate.png",
     "status": "PASS",
@@ -3944,7 +3818,7 @@
   {
     "program": "relief_notePaper",
     "effect": "filter/relief",
-    "mode": "mode: notePaper",
+    "mode": "notePaper",
     "golden": "parity/out/relief_notePaper.golden.png",
     "candidate": "parity/out/relief_notePaper.candidate.png",
     "status": "PASS",
@@ -3962,7 +3836,7 @@
   {
     "program": "relief_plaster",
     "effect": "filter/relief",
-    "mode": "mode: plaster",
+    "mode": "plaster",
     "golden": "parity/out/relief_plaster.golden.png",
     "candidate": "parity/out/relief_plaster.candidate.png",
     "status": "PASS",
@@ -3979,7 +3853,7 @@
   },
   {
     "program": "remap",
-    "effect": "synth/remap",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/remap.golden.png",
     "candidate": "parity/out/remap.candidate.png",
@@ -4015,7 +3889,7 @@
   },
   {
     "program": "renderLit3d",
-    "effect": "render/renderLit3d",
+    "effect": "filter/renderLit3d",
     "mode": "default",
     "golden": "parity/out/renderLit3d.golden.png",
     "candidate": "parity/out/renderLit3d.candidate.png",
@@ -4087,7 +3961,7 @@
   },
   {
     "program": "roll",
-    "effect": "synth/roll",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/roll.golden.png",
     "candidate": "parity/out/roll.candidate.png",
@@ -4141,7 +4015,7 @@
   },
   {
     "program": "sacredGeometry",
-    "effect": "synth/sacredGeometry",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/sacredGeometry.golden.png",
     "candidate": "parity/out/sacredGeometry.candidate.png",
@@ -4214,7 +4088,7 @@
   {
     "program": "scatter_anisotropic",
     "effect": "filter/scatter",
-    "mode": "mode: anisotropic",
+    "mode": "anisotropic",
     "golden": "parity/out/scatter_anisotropic.golden.png",
     "candidate": "parity/out/scatter_anisotropic.candidate.png",
     "status": "PASS",
@@ -4232,7 +4106,7 @@
   {
     "program": "scatter_clumped",
     "effect": "filter/scatter",
-    "mode": "mode: clumped",
+    "mode": "clumped",
     "golden": "parity/out/scatter_clumped.golden.png",
     "candidate": "parity/out/scatter_clumped.candidate.png",
     "status": "PASS",
@@ -4250,7 +4124,7 @@
   {
     "program": "scatter_darkenOnly",
     "effect": "filter/scatter",
-    "mode": "mode: darkenOnly",
+    "mode": "darkenOnly",
     "golden": "parity/out/scatter_darkenOnly.golden.png",
     "candidate": "parity/out/scatter_darkenOnly.candidate.png",
     "status": "PASS",
@@ -4268,7 +4142,7 @@
   {
     "program": "scatter_lightenOnly",
     "effect": "filter/scatter",
-    "mode": "mode: lightenOnly",
+    "mode": "lightenOnly",
     "golden": "parity/out/scatter_lightenOnly.golden.png",
     "candidate": "parity/out/scatter_lightenOnly.candidate.png",
     "status": "PASS",
@@ -4286,7 +4160,7 @@
   {
     "program": "scatter_normal",
     "effect": "filter/scatter",
-    "mode": "mode: normal",
+    "mode": "normal",
     "golden": "parity/out/scatter_normal.golden.png",
     "candidate": "parity/out/scatter_normal.candidate.png",
     "status": "PASS",
@@ -4303,7 +4177,7 @@
   },
   {
     "program": "scope",
-    "effect": "synth/scope",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/scope.golden.png",
     "candidate": "parity/out/scope.candidate.png",
@@ -4375,7 +4249,7 @@
   },
   {
     "program": "shadow",
-    "effect": "mixer/shadow",
+    "effect": "filter/shadow",
     "mode": "default",
     "golden": "parity/out/shadow.golden.png",
     "candidate": "parity/out/shadow.candidate.png",
@@ -4393,7 +4267,7 @@
   },
   {
     "program": "shape",
-    "effect": "synth/shape",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/shape.golden.png",
     "candidate": "parity/out/shape.candidate.png",
@@ -4411,7 +4285,7 @@
   },
   {
     "program": "shape3d",
-    "effect": "synth3d/shape3d",
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/shape3d.golden.png",
     "candidate": "parity/out/shape3d.candidate.png",
@@ -4429,7 +4303,7 @@
   },
   {
     "program": "shape3d_voxel",
-    "effect": null,
+    "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/shape3d_voxel.golden.png",
     "candidate": "parity/out/shape3d_voxel.candidate.png",
@@ -4447,7 +4321,7 @@
   },
   {
     "program": "shapeMask",
-    "effect": "mixer/shapeMask",
+    "effect": "filter/shapeMask",
     "mode": "default",
     "golden": "parity/out/shapeMask.golden.png",
     "candidate": "parity/out/shapeMask.candidate.png",
@@ -4573,7 +4447,7 @@
   },
   {
     "program": "smrticle_physarum",
-    "effect": null,
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/smrticle_physarum.golden.png",
     "candidate": "parity/out/smrticle_physarum.candidate.png",
@@ -4591,7 +4465,7 @@
   },
   {
     "program": "smrticle_physical",
-    "effect": null,
+    "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/smrticle_physical.golden.png",
     "candidate": "parity/out/smrticle_physical.candidate.png",
@@ -4645,7 +4519,7 @@
   },
   {
     "program": "solid",
-    "effect": "synth/solid",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/solid.golden.png",
     "candidate": "parity/out/solid.candidate.png",
@@ -4681,7 +4555,7 @@
   },
   {
     "program": "spectrum",
-    "effect": "synth/spectrum",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/spectrum.golden.png",
     "candidate": "parity/out/spectrum.candidate.png",
@@ -4753,7 +4627,7 @@
   },
   {
     "program": "split",
-    "effect": "mixer/split",
+    "effect": "filter/split",
     "mode": "default",
     "golden": "parity/out/split.golden.png",
     "candidate": "parity/out/split.candidate.png",
@@ -4844,7 +4718,7 @@
   {
     "program": "stipple_mezzoDots",
     "effect": "filter/stipple",
-    "mode": "mode: mezzoDots",
+    "mode": "mezzoDots",
     "golden": "parity/out/stipple_mezzoDots.golden.png",
     "candidate": "parity/out/stipple_mezzoDots.candidate.png",
     "status": "PASS",
@@ -4862,7 +4736,7 @@
   {
     "program": "stipple_mezzoLines",
     "effect": "filter/stipple",
-    "mode": "mode: mezzoLines",
+    "mode": "mezzoLines",
     "golden": "parity/out/stipple_mezzoLines.golden.png",
     "candidate": "parity/out/stipple_mezzoLines.candidate.png",
     "status": "PASS",
@@ -4880,7 +4754,7 @@
   {
     "program": "stipple_mezzoStrokes",
     "effect": "filter/stipple",
-    "mode": "mode: mezzoStrokes",
+    "mode": "mezzoStrokes",
     "golden": "parity/out/stipple_mezzoStrokes.golden.png",
     "candidate": "parity/out/stipple_mezzoStrokes.candidate.png",
     "status": "PASS",
@@ -4898,7 +4772,7 @@
   {
     "program": "stipple_pointillize",
     "effect": "filter/stipple",
-    "mode": "mode: pointillize",
+    "mode": "pointillize",
     "golden": "parity/out/stipple_pointillize.golden.png",
     "candidate": "parity/out/stipple_pointillize.candidate.png",
     "status": "PASS",
@@ -4916,7 +4790,7 @@
   {
     "program": "stipple_reticulation",
     "effect": "filter/stipple",
-    "mode": "mode: reticulation",
+    "mode": "reticulation",
     "golden": "parity/out/stipple_reticulation.golden.png",
     "candidate": "parity/out/stipple_reticulation.candidate.png",
     "status": "PASS",
@@ -4970,7 +4844,7 @@
   {
     "program": "strokes_angled",
     "effect": "filter/strokes",
-    "mode": "mode: angled",
+    "mode": "angled",
     "golden": "parity/out/strokes_angled.golden.png",
     "candidate": "parity/out/strokes_angled.candidate.png",
     "status": "PASS",
@@ -4988,7 +4862,7 @@
   {
     "program": "strokes_dark",
     "effect": "filter/strokes",
-    "mode": "mode: dark",
+    "mode": "dark",
     "golden": "parity/out/strokes_dark.golden.png",
     "candidate": "parity/out/strokes_dark.candidate.png",
     "status": "PASS",
@@ -5006,7 +4880,7 @@
   {
     "program": "strokes_smudge",
     "effect": "filter/strokes",
-    "mode": "mode: smudge",
+    "mode": "smudge",
     "golden": "parity/out/strokes_smudge.golden.png",
     "candidate": "parity/out/strokes_smudge.candidate.png",
     "status": "PASS",
@@ -5024,7 +4898,7 @@
   {
     "program": "strokes_sprayed",
     "effect": "filter/strokes",
-    "mode": "mode: sprayed",
+    "mode": "sprayed",
     "golden": "parity/out/strokes_sprayed.golden.png",
     "candidate": "parity/out/strokes_sprayed.candidate.png",
     "status": "PASS",
@@ -5042,7 +4916,7 @@
   {
     "program": "strokes_sumiE",
     "effect": "filter/strokes",
-    "mode": "mode: sumiE",
+    "mode": "sumiE",
     "golden": "parity/out/strokes_sumiE.golden.png",
     "candidate": "parity/out/strokes_sumiE.candidate.png",
     "status": "PASS",
@@ -5059,7 +4933,7 @@
   },
   {
     "program": "subdivide",
-    "effect": "synth/subdivide",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/subdivide.golden.png",
     "candidate": "parity/out/subdivide.candidate.png",
@@ -5077,7 +4951,7 @@
   },
   {
     "program": "target",
-    "effect": null,
+    "effect": "filter/grain",
     "mode": "default",
     "golden": "parity/out/target.golden.png",
     "candidate": "parity/out/target.candidate.png",
@@ -5095,7 +4969,7 @@
   },
   {
     "program": "target_particles",
-    "effect": null,
+    "effect": "filter/blur",
     "mode": "default",
     "golden": "parity/out/target_particles.golden.png",
     "candidate": "parity/out/target_particles.candidate.png",
@@ -5131,7 +5005,7 @@
   },
   {
     "program": "testPattern",
-    "effect": "synth/testPattern",
+    "effect": null,
     "mode": "default",
     "golden": "parity/out/testPattern.golden.png",
     "candidate": "parity/out/testPattern.candidate.png",
@@ -5240,7 +5114,7 @@
   {
     "program": "texture_canvas",
     "effect": "filter/texture",
-    "mode": "mode: canvas",
+    "mode": "canvas",
     "golden": "parity/out/texture_canvas.golden.png",
     "candidate": "parity/out/texture_canvas.candidate.png",
     "status": "PASS",
@@ -5258,7 +5132,7 @@
   {
     "program": "texture_clumped",
     "effect": "filter/texture",
-    "mode": "mode: clumped",
+    "mode": "clumped",
     "golden": "parity/out/texture_clumped.golden.png",
     "candidate": "parity/out/texture_clumped.candidate.png",
     "status": "PASS",
@@ -5276,7 +5150,7 @@
   {
     "program": "texture_contrasty",
     "effect": "filter/texture",
-    "mode": "mode: contrasty",
+    "mode": "contrasty",
     "golden": "parity/out/texture_contrasty.golden.png",
     "candidate": "parity/out/texture_contrasty.candidate.png",
     "status": "PASS",
@@ -5294,7 +5168,7 @@
   {
     "program": "texture_crosshatch",
     "effect": "filter/texture",
-    "mode": "mode: crosshatch",
+    "mode": "crosshatch",
     "golden": "parity/out/texture_crosshatch.golden.png",
     "candidate": "parity/out/texture_crosshatch.candidate.png",
     "status": "PASS",
@@ -5312,7 +5186,7 @@
   {
     "program": "texture_enlarged",
     "effect": "filter/texture",
-    "mode": "mode: enlarged",
+    "mode": "enlarged",
     "golden": "parity/out/texture_enlarged.golden.png",
     "candidate": "parity/out/texture_enlarged.candidate.png",
     "status": "PASS",
@@ -5330,7 +5204,7 @@
   {
     "program": "texture_halftone",
     "effect": "filter/texture",
-    "mode": "mode: halftone",
+    "mode": "halftone",
     "golden": "parity/out/texture_halftone.golden.png",
     "candidate": "parity/out/texture_halftone.candidate.png",
     "status": "PASS",
@@ -5348,7 +5222,7 @@
   {
     "program": "texture_horizontal",
     "effect": "filter/texture",
-    "mode": "mode: horizontal",
+    "mode": "horizontal",
     "golden": "parity/out/texture_horizontal.golden.png",
     "candidate": "parity/out/texture_horizontal.candidate.png",
     "status": "PASS",
@@ -5366,7 +5240,7 @@
   {
     "program": "texture_paper",
     "effect": "filter/texture",
-    "mode": "mode: paper",
+    "mode": "paper",
     "golden": "parity/out/texture_paper.golden.png",
     "candidate": "parity/out/texture_paper.candidate.png",
     "status": "PASS",
@@ -5384,7 +5258,7 @@
   {
     "program": "texture_regular",
     "effect": "filter/texture",
-    "mode": "mode: regular",
+    "mode": "regular",
     "golden": "parity/out/texture_regular.golden.png",
     "candidate": "parity/out/texture_regular.candidate.png",
     "status": "PASS",
@@ -5402,7 +5276,7 @@
   {
     "program": "texture_soft",
     "effect": "filter/texture",
-    "mode": "mode: soft",
+    "mode": "soft",
     "golden": "parity/out/texture_soft.golden.png",
     "candidate": "parity/out/texture_soft.candidate.png",
     "status": "PASS",
@@ -5420,7 +5294,7 @@
   {
     "program": "texture_speckle",
     "effect": "filter/texture",
-    "mode": "mode: speckle",
+    "mode": "speckle",
     "golden": "parity/out/texture_speckle.golden.png",
     "candidate": "parity/out/texture_speckle.candidate.png",
     "status": "PASS",
@@ -5438,7 +5312,7 @@
   {
     "program": "texture_sprinkles",
     "effect": "filter/texture",
-    "mode": "mode: sprinkles",
+    "mode": "sprinkles",
     "golden": "parity/out/texture_sprinkles.golden.png",
     "candidate": "parity/out/texture_sprinkles.candidate.png",
     "status": "PASS",
@@ -5456,7 +5330,7 @@
   {
     "program": "texture_stippled",
     "effect": "filter/texture",
-    "mode": "mode: stippled",
+    "mode": "stippled",
     "golden": "parity/out/texture_stippled.golden.png",
     "candidate": "parity/out/texture_stippled.candidate.png",
     "status": "PASS",
@@ -5474,7 +5348,7 @@
   {
     "program": "texture_stucco",
     "effect": "filter/texture",
-    "mode": "mode: stucco",
+    "mode": "stucco",
     "golden": "parity/out/texture_stucco.golden.png",
     "candidate": "parity/out/texture_stucco.candidate.png",
     "status": "PASS",
@@ -5492,7 +5366,7 @@
   {
     "program": "texture_vertical",
     "effect": "filter/texture",
-    "mode": "mode: vertical",
+    "mode": "vertical",
     "golden": "parity/out/texture_vertical.golden.png",
     "candidate": "parity/out/texture_vertical.candidate.png",
     "status": "PASS",
@@ -5527,7 +5401,7 @@
   },
   {
     "program": "thresholdMix",
-    "effect": "mixer/thresholdMix",
+    "effect": "filter/thresholdMix",
     "mode": "default",
     "golden": "parity/out/thresholdMix.golden.png",
     "candidate": "parity/out/thresholdMix.candidate.png",
@@ -5635,7 +5509,7 @@
   },
   {
     "program": "uvRemap",
-    "effect": "mixer/uvRemap",
+    "effect": "filter/uvRemap",
     "mode": "default",
     "golden": "parity/out/uvRemap.golden.png",
     "candidate": "parity/out/uvRemap.candidate.png",
@@ -5696,7 +5570,7 @@
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
-    "ssim": 1.0,
+    "ssim": 0.9999999403953552,
     "passed": true,
     "skipped": false,
     "policy": {
@@ -5762,7 +5636,7 @@
   {
     "program": "wind_blast",
     "effect": "filter/wind",
-    "mode": "method: blast",
+    "mode": "blast",
     "golden": "parity/out/wind_blast.golden.png",
     "candidate": "parity/out/wind_blast.candidate.png",
     "status": "PASS",
@@ -5798,7 +5672,7 @@
   {
     "program": "wind_stagger",
     "effect": "filter/wind",
-    "mode": "method: stagger",
+    "mode": "stagger",
     "golden": "parity/out/wind_stagger.golden.png",
     "candidate": "parity/out/wind_stagger.candidate.png",
     "status": "PASS",
@@ -5834,7 +5708,7 @@
   {
     "program": "wind_wind",
     "effect": "filter/wind",
-    "mode": "method: wind",
+    "mode": "wind",
     "golden": "parity/out/wind_wind.golden.png",
     "candidate": "parity/out/wind_wind.candidate.png",
     "status": "PASS",

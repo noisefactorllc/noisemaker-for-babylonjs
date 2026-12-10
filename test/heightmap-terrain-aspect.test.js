@@ -25,13 +25,13 @@ import { ensureBundle, INDEX_HTML } from '../parity/render-candidate.mjs'
 // top face covers the whole span. Each terrain here fits inside its frame (upstream's
 // frames and camera distances).
 const FRAMES = [
-  { width: 128, height: 128, posZ: -40 },
-  { width: 256, height: 128, posZ: -40 },
-  { width: 128, height: 256, posZ: -120 }
+  { width: 128, height: 128 },
+  { width: 256, height: 128 },
+  { width: 128, height: 256 }
 ]
 const UV_MAP = 'search synth\ntestPattern(pattern: uvMap).write(o0)\nrender(o0)'
-const TERRAIN = posZ => `search synth, synth3d, render
-heightmap3d(heightTex: solid(color: #ffffff), tex: testPattern(pattern: uvMap), volumeSize: x16, heightScale: 1).renderLandscape3d(viewMode: perspective, rotateX: 1.5708, posZ: ${posZ}, bgAlpha: 0, ambient: 1, diffuseIntensity: 0, specularIntensity: 0).write(o0)
+const TERRAIN = () => `search synth, synth3d, render
+heightmap3d(heightTex: solid(color: #ffffff), tex: testPattern(pattern: uvMap), volumeSize: x16, heightScale: 1).renderLandscape3d(viewMode: perspective, rotation: vec3(90, 0, 0), bgAlpha: 0, ambient: 1, diffuseIntensity: 0, specularIntensity: 0).write(o0)
 render(o0)`
 
 // The box of the terrain's pixels: the background is transparent (bgAlpha: 0), and every
@@ -86,7 +86,7 @@ test('heightmap3d seen from above shows its terrain in the frame\'s proportions'
 
     const uvFat = await exportFatGraph(UV_MAP)
     const fats = new Map(FRAMES.map(f => [f, null]))
-    for (const f of FRAMES) fats.set(f, await exportFatGraph(TERRAIN(f.posZ)))
+    for (const f of FRAMES) fats.set(f, await exportFatGraph(TERRAIN()))
 
     // Every backend and frame is measured before the verdict on the proportions.
     const outOfProportion = []

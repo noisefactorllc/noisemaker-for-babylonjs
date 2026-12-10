@@ -65,7 +65,8 @@ test('engine v1.0.187: replacement prediction — dimensions, manifest backend s
   // Default classification is unchanged (previously accepted input only
   // changes behavior behind the preflight opt-in).
   assert.ok(listing.compatible.includes('filter.bloom'))
-  assert.ok(listing.incompatible.includes('synth.noise'))
+  assert.ok(listing.compatible.includes('synth.noise'))
+  assert.equal(listing.incompatible.length, 0, 'every current effect accepts a chained input')
 
   // replaceEffect: default behavior unchanged, prediction attached.
   const unknownArg = replaceEffect(compiled, bloomStep.stepIndex, 'grain', { alphaa: 0.9 })

@@ -21,6 +21,7 @@ import { EffectWrapper, EffectRenderer } from '@babylonjs/core/Materials/effectR
 import { ThinTexture } from '@babylonjs/core/Materials/Textures/thinTexture.js'
 import { ShaderLanguage } from '@babylonjs/core/Materials/shaderLanguage.js'
 import { Color4 } from '@babylonjs/core/Maths/math.color.js'
+import { Matrix } from '@babylonjs/core/Maths/math.vector.js'
 import { BabylonFrameExportAdapter } from './babylonFrameExport.js'
 import { FrameExportQueue } from './frameExport.js'
 import { roundDiscreteIntForUpload } from './discreteInt.js'
@@ -1334,7 +1335,11 @@ export class BabylonBackend {
         effect.setMatrix3x3(name, value instanceof Float32Array ? value : new Float32Array(value))
         break
       case 'mat4':
-        effect.setMatrix(name, value instanceof Float32Array ? value : new Float32Array(value))
+        // Babylon's setMatrix takes a Matrix (it calls asArray() on it); the reference supplies
+        // plain arrays, e.g. the scene camera's view/projection pair as a 16-element list.
+        effect.setMatrix(name, value instanceof Matrix
+          ? value
+          : Matrix.FromArray(value instanceof Float32Array ? value : Float32Array.from(value)))
         break
       default:
         if (Array.isArray(value)) effect.setArray(name, value)

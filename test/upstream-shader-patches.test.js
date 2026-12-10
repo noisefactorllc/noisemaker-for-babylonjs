@@ -5,28 +5,26 @@ import { bootEngine } from '../vendor/engine.mjs'
 import { PATCHES } from '../vendor/upstream-shader-patches.mjs'
 import { exportFatGraph } from '../src/compiler/index.js'
 
-test('every upstream shader patch targets a registered effect program and is applied at boot', async () => {
-  assert.ok(PATCHES.length > 0, 'the patch list must not be empty')
+test('the pinned engine carries the upstream GLSL the port once patched', async () => {
+  // Every guard below pins one upstream change at the registered program, so the pinned
+  // engine needs no port-owned GLSL patch.
+  assert.equal(PATCHES.length, 0, 'the pinned engine needs no port-owned GLSL patch')
   const { getEffect } = await bootEngine()
-  for (const patch of PATCHES) {
-    const effect = getEffect(patch.id)
-    assert.ok(effect, `effect ${patch.id} is registered`)
-    const shader = effect.shaders && effect.shaders[patch.program]
-    const field = patch.field || 'glsl'
-    assert.ok(shader && typeof shader[field] === 'string', `${patch.id}/${patch.program} carries ${field} GLSL`)
-    // bootEngine applies the patches fail-closed; after a successful boot the loaded
-    // GLSL must be exactly the patched (upstream) text, never the pinned engine's.
-    assert.equal(shader[field], patch.to, `${patch.id}/${patch.program} carries the patched GLSL`)
-    assert.notEqual(shader[field], patch.from, `${patch.id}/${patch.program} must not render the pre-sync GLSL`)
+  for (const [id, program] of [['render/renderLit3d', 'renderLit3d'], ['filter/glyphMap', 'glyphMap'],
+    ['points/heightGrid', 'agent'], ['synth3d/heightmap3d', 'precompute']]) {
+    const effect = getEffect(id)
+    assert.ok(effect, `effect ${id} is registered`)
+    const shader = effect.shaders && effect.shaders[program]
+    assert.ok(shader && typeof shader.glsl === 'string', `${id}/${program} carries glsl`)
   }
 })
 
-test('patched GLSL reaches compiled fat graphs (renderLit3d camera basis)', async () => {
+test('the pinned engine GLSL reaches compiled fat graphs (renderLit3d camera matrix)', async () => {
   const fat = await exportFatGraph('search synth3d, render\nnoise3d().renderLit3d(specularIntensity: 2, shininess: 256).write(o0)\nrender(o0)')
   const sources = Object.values(fat.programs).map(p => `${p.glsl || ''}${p.fragment || ''}`).join('\n')
-  // 700ac32e: right-handed camera basis — cross(forward, worldUp), not cross(worldUp, forward).
-  assert.ok(sources.includes('cross(forward, worldUp)'), 'compiled fat graph embeds the patched renderLit3d camera basis')
-  assert.ok(!sources.includes('cross(worldUp, forward)'), 'compiled fat graph no longer embeds the mirrored basis')
+  // The program camera reaches the marcher as a matrix instead of a rebuilt ray basis.
+  assert.ok(sources.includes('uniform mat4 viewMatrix'), 'compiled fat graph embeds the renderLit3d view matrix')
+  assert.ok(!sources.includes('cross(worldUp, forward)'), 'compiled fat graph carries no mirrored camera basis')
 })
 
 test('patched GLSL reaches compiled fat graphs (pointsBillboardRender highp sampler2D)', async () => {

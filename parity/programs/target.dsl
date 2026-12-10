@@ -7,7 +7,7 @@ perlin(
   seed: 48
 )
   .subchain(name: "flow field particles", id: "lkjw") {
-    .pointsEmit(stateSize: x1024)
+    .pointsEmit(stateSize: x256)
     .flow(
       behavior: chaotic,
       stride: 51,

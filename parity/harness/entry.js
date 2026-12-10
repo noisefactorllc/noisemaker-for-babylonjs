@@ -717,6 +717,16 @@ window.nmRunPersistentMemory = async function ({ reference = false, persistent =
     ]), programs: { update: { source: update }, show: { source: show } } }
   const pipeline = new Pipeline(graph, backend)
   const pixels = [], counts = []
+  // Count pass executions by pass id. lastPassCount reports engine-internal
+  // work as well, so it cannot prove that a runIf-gated producer skipped; the
+  // per-id tally measures the producer and consumer themselves.
+  const executions = {}
+  const executePass = backend.executePass.bind(backend)
+  backend.executePass = (pass, ...rest) => {
+    const id = pass?.id ?? 'unknown'
+    executions[id] = (executions[id] || 0) + 1
+    return executePass(pass, ...rest)
+  }
   try {
     await pipeline.init(8, 8)
     for (const time of [0, 0.016, 0.032, 0.048]) {
@@ -724,7 +734,7 @@ window.nmRunPersistentMemory = async function ({ reference = false, persistent =
       counts.push(pipeline.lastPassCount)
       pixels.push(Array.from((await backend.readPixels('result')).data.slice(0, 4)))
     }
-    return { pixels, counts }
+    return { pixels, counts, executions }
   } finally {
     pipeline.dispose()
     engine?.dispose()

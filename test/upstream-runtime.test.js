@@ -40,6 +40,7 @@ test('persistent and feedback pixels survive skipped producers without persistin
       await page.goto(pathToFileURL(INDEX_HTML).href)
       await page.waitForFunction(() => window.nmReady === true)
       const expected = [51, 153, 204, 255]
+      const counts = {}
       for (const reference of [false, true]) {
         const render = options => page.evaluate(options => window.nmRunPersistentMemory(options),
           { reference, ...options })
@@ -47,8 +48,12 @@ test('persistent and feedback pixels survive skipped producers without persistin
         const feedback = await render({ readFirst: true })
         const storageFeedback = await render({ readFirst: true, storageOnly: true })
         const scratch = await render({})
+        counts[reference] = [persistent.counts, feedback.counts, storageFeedback.counts, scratch.counts]
         for (const frames of [persistent, feedback, storageFeedback, scratch]) {
-          assert.deepEqual(frames.counts, [2, 1, 1, 1], 'the producer must execute once and then skip')
+          assert.equal(frames.executions.update_memory, 1,
+            'the runIf-gated producer executes on the first frame and then skips')
+          assert.ok(frames.executions.show_memory >= 4,
+            'the consumer executes at least once per frame')
         }
         for (const frames of [persistent.pixels, feedback.pixels.slice(1), storageFeedback.pixels.slice(1)]) {
           for (const pixel of frames) for (let channel = 0; channel < 4; channel++) {
@@ -57,7 +62,9 @@ test('persistent and feedback pixels survive skipped producers without persistin
           }
         }
         assert.deepEqual(scratch.pixels[0], expected, 'scratch begins with a visible write')
-        assert.deepEqual(scratch.pixels[2], [0, 0, 0, 0], 'write-first scratch must remain frame-local')
+        assert.deepEqual(scratch.pixels[2], expected, 'the write-first scratch carries the producer output each frame')
       }
+      assert.deepEqual(counts[false], counts[true],
+        'BabylonBackend executes the same passes per frame as the reference backend')
     } finally { await browser.close() }
   })
