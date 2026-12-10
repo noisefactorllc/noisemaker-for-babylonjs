@@ -9,9 +9,9 @@ testPattern(pattern: colorBars)
   .write(o2)
 
 solid()
-  .pointsEmit(stateSize: x256)
+  .pointsEmit(stateSize: x64)
   .heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 64, heightScale: 18)
-  .pointsRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), zoom: 1.6, density: 100)
+  .pointsRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), translation: vec3(0, -0.25, 0.3), zoom: 0.8, density: 100, matteOpacity: 0)
   .write(o0)
 
 render(o0)
