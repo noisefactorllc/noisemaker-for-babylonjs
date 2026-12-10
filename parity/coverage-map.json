@@ -5691,27 +5691,6 @@
       "id": "synth/perlin",
       "fixturePrograms": [
         {
-          "program": "heightGrid",
-          "ledger": {
-            "status": "PASS",
-            "maxAbsDiff": 0
-          }
-        },
-        {
-          "program": "heightgrid_billboard_alpha",
-          "ledger": {
-            "status": "PASS",
-            "maxAbsDiff": 0
-          }
-        },
-        {
-          "program": "heightgrid_pointsrender_perspective",
-          "ledger": {
-            "status": "PASS",
-            "maxAbsDiff": 0
-          }
-        },
-        {
           "program": "mashup",
           "ledger": {
             "status": "PASS",
@@ -6085,6 +6064,27 @@
         },
         {
           "program": "degauss",
+          "ledger": {
+            "status": "PASS",
+            "maxAbsDiff": 0
+          }
+        },
+        {
+          "program": "heightGrid",
+          "ledger": {
+            "status": "PASS",
+            "maxAbsDiff": 0
+          }
+        },
+        {
+          "program": "heightgrid_billboard_alpha",
+          "ledger": {
+            "status": "PASS",
+            "maxAbsDiff": 0
+          }
+        },
+        {
+          "program": "heightgrid_pointsrender_perspective",
           "ledger": {
             "status": "PASS",
             "maxAbsDiff": 0

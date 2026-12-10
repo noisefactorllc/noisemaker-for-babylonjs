@@ -1,15 +1,17 @@
 search synth, points, render
 
-perlin(scale: 35, colorMode: rgb)
+camera(pos: [0, 0, 2], target: [0, 0, 0], up: [0, 1, 0], fov: 75, height: 2)
+
+testPattern(pattern: gradient)
   .write(o1)
 
-perlin(scale: 22, octaves: 4, colorMode: mono)
+testPattern(pattern: colorBars)
   .write(o2)
 
 solid()
   .pointsEmit(stateSize: x256)
-  .heightGrid(heightTex: read(o2), diffuseTex: read(o1))
-  .pointsRender(viewMode: perspective)
+  .heightGrid(heightTex: read(o1), diffuseTex: read(o2), gridScale: 64, heightScale: 18)
+  .pointsRender(viewMode: perspective, rotation: vec3(31.512679, 0, 0), zoom: 1.6, density: 100)
   .write(o0)
 
 render(o0)
