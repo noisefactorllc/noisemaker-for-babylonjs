@@ -25,6 +25,18 @@ function reconstruct (fat) {
   }
 }
 
+// Apply the program camera the DSL compiled into the graph (fat graph `camera`), so the
+// pipeline's view context uses the same view matrix, projection and view globals the
+// reference renderer derives from the `camera(...)` statement instead of its default one.
+function applyProgramCamera (pipeline, fat) {
+  const fields = fat.camera && fat.camera.fields
+  if (!fields || typeof fields !== 'object') return null
+  const view = pipeline.viewContext
+  if (!view || !view.camera || typeof view.camera.set !== 'function') return null
+  view.camera.set(fields)
+  return fields
+}
+
 // ---------------------------------------------------------------------------
 // Deterministic external-input fixtures.
 //
@@ -171,6 +183,7 @@ window.nmRunFatGraph = async function (fat, opts = {}) {
   const backend = new BabylonBackend(engine)
   const graph = reconstruct(fat)
   const pipeline = new Pipeline(graph, backend)
+  const programCamera = applyProgramCamera(pipeline, fat)
 
   try {
     await pipeline.init(size, sizeH)
@@ -268,6 +281,7 @@ window.nmRunFrameExport = async function (fat, opts = {}) {
   const backend = new BabylonBackend(engine)
   const graph = reconstruct(fat)
   const pipeline = new Pipeline(graph, backend)
+  const programCamera = applyProgramCamera(pipeline, fat)
   await pipeline.init(size, size)
 
   const queue = backend.createFrameExportQueue({ slots: 2 })
@@ -525,6 +539,7 @@ window.nmRunFatGraphWebGL2 = async function (fat, opts = {}) {
   const backend = new WebGL2Backend(gl, canvas)
   const graph = reconstruct(fat)
   const pipeline = new Pipeline(graph, backend)
+  const programCamera = applyProgramCamera(pipeline, fat)
   try {
     await pipeline.init(size, sizeH)
     if (opts.tileRegion) pipeline.setTileRegion(opts.tileRegion)
@@ -570,6 +585,7 @@ window.nmRunCubemap = async function (fat, opts = {}) {
   const backend = new BabylonBackend(engine)
   const graph = reconstruct(fat)
   const pipeline = new Pipeline(graph, backend)
+  const programCamera = applyProgramCamera(pipeline, fat)
   await pipeline.init(size, size)
   const faces = await pipeline.renderCubemap({ size, outputSurface, time })
   const out = { faces: faces.map(f => ({ width: f.width, height: f.height, data: Array.from(f.data) })) }

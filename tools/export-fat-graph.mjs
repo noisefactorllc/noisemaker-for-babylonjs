@@ -48,6 +48,8 @@ function fatten (graph) {
     programs
   }
   if (graph.shaders !== undefined) fat.shaders = graph.shaders
+  if (graph.camera !== undefined) fat.camera = graph.camera
+  if (graph.gamut !== undefined) fat.gamut = graph.gamut
   if (graph.elementKeys !== undefined) fat.elementKeys = graph.elementKeys
   if (graph.stepStateKeys !== undefined) fat.stepStateKeys = graph.stepStateKeys
   if (graph.mediaSteps !== undefined) fat.mediaSteps = graph.mediaSteps
