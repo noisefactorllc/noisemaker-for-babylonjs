@@ -39,7 +39,7 @@ test('stable let-bound colours and expression arguments survive keyword applicat
 
 test('the pinned engine unparses let-bound array numbers without rounding', () => {
   const meta = JSON.parse(readFileSync(new URL('../vendor/noisemaker/engine-meta.json', import.meta.url), 'utf8'))
-  assert.equal(meta.coreBuild, '39bbd2a8', 'the vendored engine must be the release that carries the lossless number unparser')
+  assert.equal(meta.coreBuild, '70f83c89', 'the vendored engine must be the release that carries the lossless number unparser')
   const source = 'search synth, user\nlet weights = [3.141592653589793, 0.1234567890123]\nnoise().arrProbe(weights: weights).write(o0)'
   const first = compile(source)
   assert.deepEqual(first.diagnostics, [])
@@ -52,6 +52,21 @@ test('the pinned engine unparses let-bound array numbers without rounding', () =
   const weights = result => result.plans[0].chain.find(step => step.op === 'user.arrProbe').args.weights
   assert.deepEqual(weights(second), weights(first))
   assert.deepEqual(weights(first), [3.141592653589793, 0.1234567890123])
+})
+
+test('the pinned engine preserves a negative zero through validation and unparse', () => {
+  const source = 'search synth, user\nlet weights = [-0, 1]\nnoise().arrProbe(weights: weights).write(o0)'
+  const first = compile(source)
+  assert.deepEqual(first.diagnostics, [])
+  const weights = result => result.plans[0].chain.find(step => step.op === 'user.arrProbe').args.weights
+  assert.ok(Object.is(weights(first)[0], -0), `validation lost the negative zero: ${JSON.stringify(weights(first))}`)
+  const out = unparse(first, {}, { getEffectDef: getEffect })
+  const emitted = /let weights = \[([^\]]+)\]/.exec(out)
+  assert.ok(emitted, `the unparsed source dropped the let binding:\n${out}`)
+  assert.equal(emitted[1], '-0, 1', `the unparser emitted the negative zero as a positive zero:\n${out}`)
+  const second = compile(out)
+  assert.deepEqual(second.diagnostics, [])
+  assert.ok(Object.is(weights(second)[0], -0), `the round trip lost the negative zero: ${JSON.stringify(weights(second))}`)
 })
 
 test('excess positionals remain warnings and invalid read chains retain source locations', () => {
