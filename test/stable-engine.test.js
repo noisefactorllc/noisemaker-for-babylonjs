@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { bootEngine } from '../vendor/engine.mjs'
 
@@ -8,6 +9,7 @@ const { compile, unparse, getEffect, registerOp, Pipeline, Backend, Effect, Canv
 
 registerOp('user.syncRgbProbe', { name: 'syncRgbProbe', args:
   ['r', 'g', 'b'].map(name => ({ name, type: 'float', default: 1 })) })
+registerOp('user.arrProbe', { name: 'arrProbe', args: [{ name: 'weights', type: 'array', default: [0, 0] }] })
 
 test('stable DSL retains element ids through compile and unparse without emitting uniforms', () => {
   const source = 'search synth, filter\nnoise(_id: "source").invert(_id: "filter").write(o0, _id: "out")\nread(_id: "in", surface: o0).write(o1)\nrender(o1)'
@@ -33,6 +35,23 @@ test('stable let-bound colours and expression arguments survive keyword applicat
   const semanticPlans = result => JSON.parse(JSON.stringify(result.plans,
     (key, value) => ['loc', 'rawKwargs'].includes(key) ? undefined : value))
   assert.deepEqual(semanticPlans(second), semanticPlans(first))
+})
+
+test('the pinned engine unparses let-bound array numbers without rounding', () => {
+  const meta = JSON.parse(readFileSync(new URL('../vendor/noisemaker/engine-meta.json', import.meta.url), 'utf8'))
+  assert.equal(meta.coreBuild, '39bbd2a8', 'the vendored engine must be the release that carries the lossless number unparser')
+  const source = 'search synth, user\nlet weights = [3.141592653589793, 0.1234567890123]\nnoise().arrProbe(weights: weights).write(o0)'
+  const first = compile(source)
+  assert.deepEqual(first.diagnostics, [])
+  const out = unparse(first, {}, { getEffectDef: getEffect })
+  const emitted = /let weights = \[([^\]]+)\]/.exec(out)
+  assert.ok(emitted, `the unparsed source dropped the let binding:\n${out}`)
+  assert.equal(emitted[1], '3.141592653589793, 0.1234567890123', `the let binding lost precision:\n${out}`)
+  const second = compile(out)
+  assert.deepEqual(second.diagnostics, [])
+  const weights = result => result.plans[0].chain.find(step => step.op === 'user.arrProbe').args.weights
+  assert.deepEqual(weights(second), weights(first))
+  assert.deepEqual(weights(first), [3.141592653589793, 0.1234567890123])
 })
 
 test('excess positionals remain warnings and invalid read chains retain source locations', () => {
