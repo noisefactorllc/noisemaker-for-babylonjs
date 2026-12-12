@@ -214,6 +214,7 @@ export class BabylonBackend {
     this._mipReadFbo = null // lazy — generateMipmaps NEAREST blit-chain FBO pair
     this._mipDrawFbo = null
     this._rawFbos = new Map() // glTex → raw FBO for mipmapped-target pass rendering
+    this._frameExportQueues = new Set() // queues this backend owns; destroyed with it
     this._destroyed = false
     this._inFrame = false
     this._offFrameUploadBytes = 0
@@ -263,7 +264,32 @@ export class BabylonBackend {
   static isAvailable () { return true }
 
   createFrameExportQueue (options = {}) {
-    return new FrameExportQueue(new BabylonFrameExportAdapter(this), options)
+    if (!this._frameExportQueues) this._frameExportQueues = new Set()
+    // A caller can close its queue directly; drop those closed queues so a
+    // long-lived backend never accumulates them.
+    for (const queue of this._frameExportQueues) {
+      if (queue.adapter === null) this._frameExportQueues.delete(queue)
+    }
+    const queue = new FrameExportQueue(new BabylonFrameExportAdapter(this), options)
+    this._frameExportQueues.add(queue)
+    return queue
+  }
+
+  // Frame export slots own textures, framebuffers, pack buffers and a resolve
+  // program outside this.textures/this.programs, so destroy() must close every
+  // queue this backend created. A lost context abandons the handles instead of
+  // deleting them, exactly like the other raw resources.
+  _closeFrameExportQueues (backendLost = false) {
+    if (!this._frameExportQueues) return
+    const queues = [...this._frameExportQueues]
+    this._frameExportQueues.clear()
+    for (const queue of queues) {
+      try {
+        queue.close(backendLost ? { backendLost: true } : undefined)
+      } catch {
+        // Preserve backend destruction: the queue already dropped its slots.
+      }
+    }
   }
 
   async init () {
@@ -1728,6 +1754,8 @@ export class BabylonBackend {
     this._inFrame = false
     this._offFrameUploadBytes = 0
     const { skipTextures = false, abandonRawResources = false } = options
+
+    this._closeFrameExportQueues(abandonRawResources)
 
     if (!skipTextures) {
       for (const id of [...this.textures.keys()]) this.destroyTexture(id, { abandonRawResources })

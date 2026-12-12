@@ -978,3 +978,60 @@ test('BabylonFrameExportAdapter.destroySlot finishes deleting remaining resource
   assert.equal(lastSlot.texture, null)
   assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'))
 })
+
+function makeQueueBackend () {
+  const { gl, backend } = makeBackend()
+  backend.programs = new Map()
+  backend.uniformBuffers = new Map()
+  backend._rawFbos = new Map()
+  backend._mrtFbos = new Map()
+  backend._depthRBs = new Map()
+  backend._emptyVAO = null
+  return { gl, backend }
+}
+
+test('BabylonBackend.destroy closes configured frame export queues and releases their GPU resources', () => {
+  const { gl, backend } = makeQueueBackend()
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  queue.configure(DESCRIPTOR)
+  assert.equal(queue.available, true)
+
+  const count = name => gl.calls.filter(call => call[0] === name).length
+  backend.destroy({ skipTextures: true })
+
+  assert.equal(count('deleteTexture'), count('createTexture'), 'every queue texture must be deleted')
+  assert.equal(count('deleteFramebuffer'), count('createFramebuffer'), 'every queue framebuffer must be deleted')
+  assert.equal(count('deleteBuffer'), count('createBuffer'), 'every queue pack buffer must be deleted')
+  assert.equal(count('deleteProgram'), count('createProgram'), 'the queue resolve program must be deleted')
+  assert.equal(queue.adapter, null, 'the destroyed backend must close its queues')
+  assert.equal(queue.available, false)
+  assert.equal(backend._frameExportQueues.size, 0)
+
+  const deleted = gl.calls.length
+  backend.destroy()
+  assert.equal(gl.calls.length, deleted, 'a second destroy must not delete queue resources twice')
+})
+
+test('BabylonBackend.destroy abandons frame export queue handles on a lost context', () => {
+  const { gl, backend } = makeQueueBackend()
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  queue.configure(DESCRIPTOR)
+  const deletes = () => gl.calls.filter(call => ['deleteTexture', 'deleteFramebuffer', 'deleteBuffer', 'deleteProgram'].includes(call[0])).length
+  const before = deletes()
+
+  backend.destroy({ skipTextures: true, abandonRawResources: true })
+
+  assert.equal(deletes(), before, 'lost raw handles must not be deleted')
+  assert.equal(queue.adapter, null)
+  assert.equal(backend._frameExportQueues.size, 0)
+})
+
+test('BabylonBackend.createFrameExportQueue does not retain queues the caller closed', () => {
+  const { backend } = makeQueueBackend()
+  const first = backend.createFrameExportQueue({ slots: 2 })
+  first.configure(DESCRIPTOR)
+  first.close()
+  backend.createFrameExportQueue({ slots: 2 })
+
+  assert.equal(backend._frameExportQueues.size, 1, 'closed queues must not accumulate on the backend')
+})
