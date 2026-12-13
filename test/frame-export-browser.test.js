@@ -170,6 +170,9 @@ test('a renderer probe under the launch path reports the engine renderer', async
     assert.equal(typeof renderer.renderer, 'string')
     assert.notEqual(renderer.renderer, '')
     assert.match(renderer.version, /WebGL\s*2/)
+    // Every measured run records its renderer cell so the compatibility value
+    // is visible in the test output, not only asserted non-empty.
+    console.log(`[renderer] ${BROWSER_NAME}: ${renderer.renderer} (${renderer.version})`)
   } finally {
     await browser.close()
   }

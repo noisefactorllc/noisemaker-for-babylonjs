@@ -5,13 +5,15 @@
 //
 // WebDriver requires http(s), so the harness directory is served over a
 // loopback HTTP port and a file:// URL that points into the harness directory
-// is rewritten to the matching http://127.0.0.1 URL. The ports default to the
-// loopback range the GPU host sandbox allows and are overridable with
-// NM_SAFARI_HTTP_PORT / NM_SAFARI_DRIVER_PORT.
+// is rewritten to the matching http://127.0.0.1 URL. Ports default to
+// NM_SAFARI_HTTP_PORT / NM_SAFARI_DRIVER_PORT (43117 / 43118) and are
+// overridable. The harness server also injects a page-error recorder into the
+// served index.html before any page script runs, so page errors from the whole
+// document lifetime — including page load — are captured and asserted empty.
 import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
-import { extname, dirname, join } from 'node:path'
+import { extname, dirname, join, resolve as resolvePath, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { INDEX_HTML, ROOT } from '../parity/render-candidate.mjs'
 
@@ -19,6 +21,13 @@ const HARNESS_DIR = dirname(INDEX_HTML)
 const HTTP_PORT = Number(process.env.NM_SAFARI_HTTP_PORT || 43117)
 const DRIVER_PORT = Number(process.env.NM_SAFARI_DRIVER_PORT || 43118)
 const SAFARIDRIVER = process.env.NM_SAFARIDRIVER || '/usr/bin/safaridriver'
+
+// Runs before every other script on the page: records page errors from the
+// whole document lifetime, including page load.
+const ERROR_RECORDER = '<script>window.__pageErrors = [];' +
+  'window.addEventListener("error", e => window.__pageErrors.push(String(e.message)));' +
+  'window.addEventListener("unhandledrejection", e => window.__pageErrors.push(String(e.reason)));' +
+  '</script>'
 
 const MIME = {
   '.html': 'text/html',
@@ -45,15 +54,35 @@ class SafariBrowser {
   async startServer () {
     const server = createServer((req, res) => {
       const rel = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname).replace(/^\/+/, '')
-      const file = join(HARNESS_DIR, rel === '' ? 'index.html' : rel)
+      const file = resolvePath(HARNESS_DIR, rel === '' ? 'index.html' : rel)
+      // Only files inside the harness directory are served: a decoded path such
+      // as ../.. must never escape into other readable files.
+      if (!file.startsWith(resolvePath(HARNESS_DIR) + sep)) {
+        res.writeHead(404)
+        res.end('not found')
+        return
+      }
+      let body
       try {
-        const body = readFileSync(file)
-        res.writeHead(200, { 'content-type': MIME[extname(file)] || 'application/octet-stream' })
-        res.end(body)
+        body = readFileSync(file)
       } catch {
         res.writeHead(404)
         res.end('not found')
+        return
       }
+      const type = MIME[extname(file)] || 'application/octet-stream'
+      // The harness page records its own page errors from load time onward.
+      if (file === INDEX_HTML) {
+        const html = String(body)
+        const injected = html.includes('<head>')
+          ? html.replace('<head>', '<head>' + ERROR_RECORDER)
+          : ERROR_RECORDER + html
+        res.writeHead(200, { 'content-type': type })
+        res.end(injected)
+        return
+      }
+      res.writeHead(200, { 'content-type': type })
+      res.end(body)
     })
     await new Promise((resolve, reject) => {
       server.once('error', reject)
@@ -109,13 +138,6 @@ class SafariBrowser {
           ? `http://127.0.0.1:${this.httpPort}/${url.slice(filePrefix.length)}`
           : url
         await this.#call('POST', `/session/${id}/url`, { url: target })
-        await this.#call('POST', `/session/${id}/execute/sync`, {
-          script: 'window.__pageErrors = [];' +
-            'window.addEventListener("error", e => window.__pageErrors.push(String(e.message)));' +
-            'window.addEventListener("unhandledrejection", e => window.__pageErrors.push(String(e.reason)));' +
-            'return true',
-          args: []
-        })
       },
       waitForFunction: async (fn, { timeout = 30000 } = {}) => {
         const script = `return (${fn.toString()})()`
