@@ -53,6 +53,7 @@ test('Babylon frame export matches synchronous top-down pixels in a real WebGL2 
     assert.equal(result.rowStride, 64)
     assert.equal(result.timestamp, 1000)
     assert.deepEqual(result.exported, result.synchronous)
+    assert.ok(result.exported.some(value => value !== 0), 'exported pixels must not be blank')
     assert.ok(result.stats.accepted >= 1)
     assert.ok(result.stats.completed >= 1)
     assert.equal(result.stats.failed, 0)

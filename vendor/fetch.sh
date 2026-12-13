@@ -31,14 +31,19 @@ echo "[vendor]   core: $(wc -c < "$OUT/noisemaker-shaders-core.upstream.esm.js")
 curl -fsSL --max-time 30 "$BASE/effects/manifest.json" -o "$EFFECTS/manifest.json"
 
 # 3. Per-effect mini-bundles (definition + GLSL/WGSL inline; self-contained ESM, Node-loadable).
+#    Downloads run in parallel: a strict sequential fetch of 210 small files can
+#    exceed the packed-artifact test's 120 s budget on a rate-limiting network.
 codes=$(node -e 'const m=require(process.argv[1]); console.log(Object.keys(m).join("\n"))' "$EFFECTS/manifest.json")
-n=0; ok=0; miss=0
-for id in $codes; do
-  n=$((n+1))
+n=$(printf '%s\n' "$codes" | grep -c .)
+out_parallel=$(printf '%s\n' "$codes" | xargs -P 8 -n1 sh -c '
+  id="$0"
   ns="${id%%/*}"; eff="${id##*/}"
-  mkdir -p "$EFFECTS/$ns"
-  if curl -fsSL --max-time 30 "$BASE/effects/$ns/$eff.js" -o "$EFFECTS/$ns/$eff.js"; then ok=$((ok+1)); else echo "[vendor]   MISS $id"; miss=$((miss+1)); fi
-done
+  mkdir -p "'$EFFECTS'/$ns"
+  if ! curl -fsSL --max-time 30 "'$BASE'/effects/$ns/$eff.js" -o "'$EFFECTS'/$ns/$eff.js"; then
+    echo "[vendor]   MISS $id"
+  fi
+')
+miss=$(printf '%s\n' "$out_parallel" | grep -c 'MISS ' || true)
 if [[ $miss -ne 0 ]]; then
   echo "[vendor] FAILED: $miss/$n mini-bundle download(s) missing — refusing to write an integrity record for an incomplete fetch" >&2
   exit 1
@@ -89,4 +94,4 @@ writeFileSync(join(out, 'engine-hashes.json'), JSON.stringify(sortedHashes, null
 NODE
 
 echo "$VERSION" > "$OUT/VERSION"
-echo "[vendor] done: core + manifest + $ok/$n mini-bundles (version $VERSION, build ${core_build:-unknown})"
+echo "[vendor] done: core + manifest + $((n - miss))/$n mini-bundles (version $VERSION, build ${core_build:-unknown})"
