@@ -52,7 +52,8 @@
       "@babylonjs/core/Materials/effectRenderer.js",
       "@babylonjs/core/Materials/shaderLanguage.js",
       "@babylonjs/core/Materials/Textures/thinTexture.js",
-      "@babylonjs/core/Maths/math.color.js"
+      "@babylonjs/core/Maths/math.color.js",
+      "@babylonjs/core/Maths/math.vector.js"
     ],
     "root": "hostlib/babylon",
     "entry": "hostlib/babylon/babylon.esm.js"

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
@@ -61,6 +61,40 @@ test('committed Babylon license files are byte-identical to the installed 9.13.0
     assert.equal(
       committedHash, depHash,
       `committed ${committed} (${committedHash}) must match the installed package's ${dependency} (${depHash})`
+    )
+  }
+})
+
+function collectJsFiles(dir) {
+  const out = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) out.push(...collectJsFiles(full))
+    else if (entry.name.endsWith('.js') || entry.name.endsWith('.mjs')) out.push(full)
+  }
+  return out
+}
+
+test('every @babylonjs/core specifier imported by src/ and kit template is reexported and import-mapped', () => {
+  const config = JSON.parse(readFileSync(join(ROOT, 'export-kit', 'kit.config.json'), 'utf8'))
+  const template = readFileSync(join(ROOT, 'export-kit', 'kit', 'index.template.html'), 'utf8')
+  const mapMatch = template.match(/<script type="importmap">([\s\S]*?)<\/script>/)
+  assert.ok(mapMatch, 'export-kit/kit/index.template.html must contain an importmap')
+  const imports = JSON.parse(mapMatch[1]).imports || {}
+  const reexports = new Set(config.hostLib?.reexports || [])
+
+  const specifiers = new Set()
+  const importRe = /\bfrom\s+['"](@babylonjs\/core\/[^'"]+)['"]/g
+  for (const file of [...collectJsFiles(join(ROOT, 'src')), join(ROOT, 'export-kit', 'kit', 'index.template.html')]) {
+    const content = readFileSync(file, 'utf8')
+    for (const match of content.matchAll(importRe)) specifiers.add(match[1])
+  }
+  assert.ok(specifiers.size > 0, 'expected at least one @babylonjs/core deep specifier')
+  for (const spec of specifiers) {
+    assert.ok(reexports.has(spec), `export-kit/kit.config.json hostLib.reexports missing ${spec}`)
+    assert.equal(
+      imports[spec], './hostlib/babylon/babylon.esm.js',
+      `export-kit/kit/index.template.html importmap missing ${spec}`
     )
   }
 })
