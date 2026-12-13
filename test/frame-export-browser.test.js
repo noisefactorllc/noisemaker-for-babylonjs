@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { ensurePlaywrightBrowsersPath } from './browser-launch.mjs'
+import { launchSafari } from './safari-launch.mjs'
 import { chromium, firefox } from 'playwright'
 
 import { exportFatGraph } from '../tools/export-fat-graph.mjs'
@@ -27,7 +28,10 @@ function launchBrowser () {
   if (BROWSER_NAME === 'firefox') {
     return firefox.launch({ headless: true })
   }
-  throw new RangeError(`Unsupported NM_BROWSER=${JSON.stringify(process.env.NM_BROWSER)}; expected "chromium" or "firefox"`)
+  if (BROWSER_NAME === 'safari') {
+    return launchSafari()
+  }
+  throw new RangeError(`Unsupported NM_BROWSER=${JSON.stringify(process.env.NM_BROWSER)}; expected "chromium", "firefox" or "safari"`)
 }
 
 test('Babylon frame export matches synchronous top-down pixels in a real WebGL2 context', async () => {
@@ -139,6 +143,33 @@ test('Babylon frame export applies alpha modes to odd-width RGBA8 pixels in real
       128, 128, 128, 128, 0, 64, 0, 64, 255, 0, 0, 255,
       128, 0, 128, 128, 0, 64, 64, 64, 0, 0, 0, 0
     ])
+  } finally {
+    await browser.close()
+  }
+})
+
+test('a renderer probe under the launch path reports the engine renderer', async () => {
+  await ensureBundle(false)
+  const browser = await launchBrowser()
+  try {
+    const page = await browser.newPage()
+    await page.goto(pathToFileURL(INDEX_HTML).href)
+    await page.waitForFunction(() => window.nmReady === true, { timeout: 30000 })
+    const renderer = await page.evaluate(() => {
+      const c = document.createElement('canvas')
+      const gl = c.getContext('webgl2')
+      if (!gl) return { webgl2: false, renderer: null, version: null }
+      const ext = gl.getExtension('WEBGL_debug_renderer_info')
+      return {
+        webgl2: true,
+        renderer: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+        version: gl.getParameter(gl.VERSION)
+      }
+    })
+    assert.equal(renderer.webgl2, true)
+    assert.equal(typeof renderer.renderer, 'string')
+    assert.notEqual(renderer.renderer, '')
+    assert.match(renderer.version, /WebGL\s*2/)
   } finally {
     await browser.close()
   }
