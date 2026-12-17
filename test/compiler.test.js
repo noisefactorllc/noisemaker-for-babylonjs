@@ -283,7 +283,7 @@ test('structured DSL parser diagnostics attach diagnostic metadata to thrown Syn
       code: 'P004',
       stage: 'parser',
       severity: 'error',
-      message: "Invalid namespace 'bogus' at line 1 col 8. Valid namespaces: io, classicNoisedeck, synth, mixer, filter, render, points, synth3d, filter3d, user",
+      message: "Invalid namespace 'bogus' at line 1 col 8. Valid namespaces: io, classicNoisedeck, synth, mixer, filter, render, points, synth3d, filter3d, vj, tiles, user",
       location: { line: 1, column: 8 },
     },
     {

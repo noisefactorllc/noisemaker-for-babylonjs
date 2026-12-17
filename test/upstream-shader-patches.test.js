@@ -55,10 +55,10 @@ test('patched GLSL reaches compiled fat graphs (a1a3fa2a 8-bit quantize)', async
 })
 
 
-test('shape fat graphs use the upstream boolean PRNG sign fold', async () => {
+test('shape fat graphs use the upstream integer PCG lattice hash', async () => {
   const fat = await exportFatGraph('search synth\nshape().write(o0)\nrender(o0)')
   const sources = Object.values(fat.programs).map(p => p.glsl || '').join('\n')
-  assert.ok(sources.includes('mix(-p * 2.0 + 1.0, p * 2.0, greaterThanEqual(p, vec3(0.0)))'))
+  assert.ok(sources.includes('return vec3(nm_pcg3d(folded)) / float(0xffffffffu);'))
   assert.ok(!sources.includes('if (p.x >= 0.0)'))
 })
 

@@ -1,10 +1,46 @@
 [
   {
+    "program": "abaloneSteps",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/abaloneSteps.golden.png",
+    "candidate": "parity/out/abaloneSteps.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "adjust",
     "effect": "filter/adjust",
     "mode": "default",
     "golden": "parity/out/adjust.golden.png",
     "candidate": "parity/out/adjust.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "afterimageCourt",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/afterimageCourt.golden.png",
+    "candidate": "parity/out/afterimageCourt.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -36,11 +72,47 @@
     }
   },
   {
+    "program": "amberFault",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/amberFault.golden.png",
+    "candidate": "parity/out/amberFault.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "applyMode",
     "effect": "filter/applyMode",
     "mode": "default",
     "golden": "parity/out/applyMode.golden.png",
     "candidate": "parity/out/applyMode.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "asterion",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/asterion.golden.png",
+    "candidate": "parity/out/asterion.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -72,6 +144,24 @@
     }
   },
   {
+    "program": "axonCloud",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/axonCloud.golden.png",
+    "candidate": "parity/out/axonCloud.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "billboard_flow",
     "effect": "filter/pointsBillboardRender",
     "mode": "default",
@@ -90,11 +180,47 @@
     }
   },
   {
+    "program": "binaryReef",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/binaryReef.golden.png",
+    "candidate": "parity/out/binaryReef.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "bitwise",
     "effect": null,
     "mode": "default",
     "golden": "parity/out/bitwise.golden.png",
     "candidate": "parity/out/bitwise.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "blackIce",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/blackIce.golden.png",
+    "candidate": "parity/out/blackIce.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -198,11 +324,137 @@
     }
   },
   {
+    "program": "bullseyeBrick",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/bullseyeBrick.golden.png",
+    "candidate": "parity/out/bullseyeBrick.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "ca3d",
     "effect": "filter/render3d",
     "mode": "default",
     "golden": "parity/out/ca3d.golden.png",
     "candidate": "parity/out/ca3d.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "cairoFan",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/cairoFan.golden.png",
+    "candidate": "parity/out/cairoFan.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "caneSeat",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/caneSeat.golden.png",
+    "candidate": "parity/out/caneSeat.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "cardioidRelay",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/cardioidRelay.golden.png",
+    "candidate": "parity/out/cardioidRelay.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "cathedralLung",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/cathedralLung.golden.png",
+    "candidate": "parity/out/cathedralLung.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "causticCrown",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/causticCrown.golden.png",
+    "candidate": "parity/out/causticCrown.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "cedarHemp",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/cedarHemp.golden.png",
+    "candidate": "parity/out/cedarHemp.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -342,6 +594,24 @@
     }
   },
   {
+    "program": "chairInflation",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/chairInflation.golden.png",
+    "candidate": "parity/out/chairInflation.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "channel",
     "effect": "filter/channel",
     "mode": "default",
@@ -365,6 +635,42 @@
     "mode": "default",
     "golden": "parity/out/channelCombine.golden.png",
     "candidate": "parity/out/channelCombine.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "chevronFolds",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/chevronFolds.golden.png",
+    "candidate": "parity/out/chevronFolds.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "chlorophyll",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/chlorophyll.golden.png",
+    "candidate": "parity/out/chlorophyll.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -414,11 +720,65 @@
     }
   },
   {
+    "program": "chromaticHarp",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/chromaticHarp.golden.png",
+    "candidate": "parity/out/chromaticHarp.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "chrome",
     "effect": "filter/chrome",
     "mode": "default",
     "golden": "parity/out/chrome.golden.png",
     "candidate": "parity/out/chrome.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "chrysalisPassage",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/chrysalisPassage.golden.png",
+    "candidate": "parity/out/chrysalisPassage.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "clearInterval",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/clearInterval.golden.png",
+    "candidate": "parity/out/clearInterval.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -684,6 +1044,24 @@
     }
   },
   {
+    "program": "coilExchange",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/coilExchange.golden.png",
+    "candidate": "parity/out/coilExchange.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "colorReplace",
     "effect": "filter/colorReplace",
     "mode": "default",
@@ -702,11 +1080,101 @@
     }
   },
   {
+    "program": "columnarTide",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/columnarTide.golden.png",
+    "candidate": "parity/out/columnarTide.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "compoundEye",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/compoundEye.golden.png",
+    "candidate": "parity/out/compoundEye.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "convolutionFeedback",
     "effect": "filter/convolutionFeedback",
     "mode": "default",
     "golden": "parity/out/convolutionFeedback.golden.png",
     "candidate": "parity/out/convolutionFeedback.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "coolingFins",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/coolingFins.golden.png",
+    "candidate": "parity/out/coolingFins.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "copperCross",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/copperCross.golden.png",
+    "candidate": "parity/out/copperCross.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "corrugatedTiles",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/corrugatedTiles.golden.png",
+    "candidate": "parity/out/corrugatedTiles.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -756,11 +1224,65 @@
     }
   },
   {
+    "program": "crossStitch",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/crossStitch.golden.png",
+    "candidate": "parity/out/crossStitch.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "crownOfEyes",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/crownOfEyes.golden.png",
+    "candidate": "parity/out/crownOfEyes.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "crt",
     "effect": "filter/crt",
     "mode": "default",
     "golden": "parity/out/crt.golden.png",
     "candidate": "parity/out/crt.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "crystalEngine",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/crystalEngine.golden.png",
+    "candidate": "parity/out/crystalEngine.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -810,6 +1332,42 @@
     }
   },
   {
+    "program": "cubicBores",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/cubicBores.golden.png",
+    "candidate": "parity/out/cubicBores.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "cubicOracle",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/cubicOracle.golden.png",
+    "candidate": "parity/out/cubicOracle.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "curl",
     "effect": null,
     "mode": "default",
@@ -828,11 +1386,83 @@
     }
   },
   {
+    "program": "cutworkGrid",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/cutworkGrid.golden.png",
+    "candidate": "parity/out/cutworkGrid.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "deepSignal",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/deepSignal.golden.png",
+    "candidate": "parity/out/deepSignal.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "degauss",
     "effect": "filter/degauss",
     "mode": "default",
     "golden": "parity/out/degauss.golden.png",
     "candidate": "parity/out/degauss.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "deltaGate",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/deltaGate.golden.png",
+    "candidate": "parity/out/deltaGate.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "departureBoard",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/departureBoard.golden.png",
+    "candidate": "parity/out/departureBoard.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -1260,6 +1890,150 @@
     }
   },
   {
+    "program": "doubleHorizon",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/doubleHorizon.golden.png",
+    "candidate": "parity/out/doubleHorizon.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "dovetailDance",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/dovetailDance.golden.png",
+    "candidate": "parity/out/dovetailDance.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "dragonflyGlass",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/dragonflyGlass.golden.png",
+    "candidate": "parity/out/dragonflyGlass.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "dreamRay",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/dreamRay.golden.png",
+    "candidate": "parity/out/dreamRay.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "dreamViaduct",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/dreamViaduct.golden.png",
+    "candidate": "parity/out/dreamViaduct.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "drosteArcade",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/drosteArcade.golden.png",
+    "candidate": "parity/out/drosteArcade.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "drownedFresco",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/drownedFresco.golden.png",
+    "candidate": "parity/out/drownedFresco.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "duneRidges",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/duneRidges.golden.png",
+    "candidate": "parity/out/duneRidges.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "edge",
     "effect": "filter/edge",
     "mode": "default",
@@ -1350,6 +2124,24 @@
     }
   },
   {
+    "program": "elongatedCells",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/elongatedCells.golden.png",
+    "candidate": "parity/out/elongatedCells.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "emboss",
     "effect": "filter/emboss",
     "mode": "default",
@@ -1391,6 +2183,60 @@
     "mode": "gray",
     "golden": "parity/out/emboss_gray.golden.png",
     "candidate": "parity/out/emboss_gray.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "endlessOssuary",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/endlessOssuary.golden.png",
+    "candidate": "parity/out/endlessOssuary.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "endlessPrint",
+    "effect": "filter/endlessPrint",
+    "mode": "default",
+    "golden": "parity/out/endlessPrint.golden.png",
+    "candidate": "parity/out/endlessPrint.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "eventHorizon",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/eventHorizon.golden.png",
+    "candidate": "parity/out/eventHorizon.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -1512,11 +2358,47 @@
     }
   },
   {
+    "program": "fernCrown",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/fernCrown.golden.png",
+    "candidate": "parity/out/fernCrown.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "fibers",
     "effect": "filter/fibers",
     "mode": "default",
     "golden": "parity/out/fibers.golden.png",
     "candidate": "parity/out/fibers.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "fibonacciRain",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/fibonacciRain.golden.png",
+    "candidate": "parity/out/fibonacciRain.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -1638,6 +2520,60 @@
     }
   },
   {
+    "program": "foldedIslands",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/foldedIslands.golden.png",
+    "candidate": "parity/out/foldedIslands.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "foldingGem",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/foldingGem.golden.png",
+    "candidate": "parity/out/foldingGem.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "fourfoldCrease",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/fourfoldCrease.golden.png",
+    "candidate": "parity/out/fourfoldCrease.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "fractal3d_lit",
     "effect": "filter/renderLit3d",
     "mode": "default",
@@ -1661,6 +2597,24 @@
     "mode": "default",
     "golden": "parity/out/fractal3d_r.golden.png",
     "candidate": "parity/out/fractal3d_r.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "frostVault",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/frostVault.golden.png",
+    "candidate": "parity/out/frostVault.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -1710,6 +2664,42 @@
     }
   },
   {
+    "program": "glassHive",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/glassHive.golden.png",
+    "candidate": "parity/out/glassHive.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "glassRain",
+    "effect": "filter/glassRain",
+    "mode": "default",
+    "golden": "parity/out/glassRain.golden.png",
+    "candidate": "parity/out/glassRain.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "glowingEdge",
     "effect": "filter/glowingEdge",
     "mode": "default",
@@ -1733,6 +2723,42 @@
     "mode": "default",
     "golden": "parity/out/glyphMap.golden.png",
     "candidate": "parity/out/glyphMap.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "goldenKiln",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/goldenKiln.golden.png",
+    "candidate": "parity/out/goldenKiln.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "gordianCurrent",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/gordianCurrent.golden.png",
+    "candidate": "parity/out/gordianCurrent.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -1800,11 +2826,83 @@
     }
   },
   {
+    "program": "granadaBraid",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/granadaBraid.golden.png",
+    "candidate": "parity/out/granadaBraid.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "greatCircles",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/greatCircles.golden.png",
+    "candidate": "parity/out/greatCircles.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "grime",
     "effect": "filter/grime",
     "mode": "default",
     "golden": "parity/out/grime.golden.png",
     "candidate": "parity/out/grime.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "gyroidFolds",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/gyroidFolds.golden.png",
+    "candidate": "parity/out/gyroidFolds.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "gyroidLantern",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/gyroidLantern.golden.png",
+    "candidate": "parity/out/gyroidLantern.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -2124,6 +3222,78 @@
     }
   },
   {
+    "program": "helixLadder",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/helixLadder.golden.png",
+    "candidate": "parity/out/helixLadder.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "hexRelay",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/hexRelay.golden.png",
+    "candidate": "parity/out/hexRelay.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "hexagonalCrystals",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/hexagonalCrystals.golden.png",
+    "candidate": "parity/out/hexagonalCrystals.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "hexagonalWells",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/hexagonalWells.golden.png",
+    "candidate": "parity/out/hexagonalWells.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "highPass",
     "effect": "filter/highPass",
     "mode": "default",
@@ -2160,11 +3330,137 @@
     }
   },
   {
+    "program": "honeyArmour",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/honeyArmour.golden.png",
+    "candidate": "parity/out/honeyArmour.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "horizonBloom",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/horizonBloom.golden.png",
+    "candidate": "parity/out/horizonBloom.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "hornedSentinel",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/hornedSentinel.golden.png",
+    "candidate": "parity/out/hornedSentinel.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "hydraulic",
     "effect": "filter/pointsRender",
     "mode": "default",
     "golden": "parity/out/hydraulic.golden.png",
     "candidate": "parity/out/hydraulic.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "ikatFlight",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/ikatFlight.golden.png",
+    "candidate": "parity/out/ikatFlight.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "infiniteAbacus",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/infiniteAbacus.golden.png",
+    "candidate": "parity/out/infiniteAbacus.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "infinityEngine",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/infinityEngine.golden.png",
+    "candidate": "parity/out/infinityEngine.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "interferenceGrille",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/interferenceGrille.golden.png",
+    "candidate": "parity/out/interferenceGrille.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -2232,11 +3528,227 @@
     }
   },
   {
+    "program": "ionNautilus",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/ionNautilus.golden.png",
+    "candidate": "parity/out/ionNautilus.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "irisBank",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/irisBank.golden.png",
+    "candidate": "parity/out/irisBank.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "irisRelay",
+    "effect": "filter/irisRelay",
+    "mode": "default",
+    "golden": "parity/out/irisRelay.golden.png",
+    "candidate": "parity/out/irisRelay.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "jadeThroat",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/jadeThroat.golden.png",
+    "candidate": "parity/out/jadeThroat.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "janusArcade",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/janusArcade.golden.png",
+    "candidate": "parity/out/janusArcade.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "jellyCircuit",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/jellyCircuit.golden.png",
+    "candidate": "parity/out/jellyCircuit.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "jellyShepherd",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/jellyShepherd.golden.png",
+    "candidate": "parity/out/jellyShepherd.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "julia",
     "effect": null,
     "mode": "default",
     "golden": "parity/out/julia.golden.png",
     "candidate": "parity/out/julia.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "kelvinCells",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/kelvinCells.golden.png",
+    "candidate": "parity/out/kelvinCells.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "kilimHorns",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/kilimHorns.golden.png",
+    "candidate": "parity/out/kilimHorns.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "kiteQuartet",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/kiteQuartet.golden.png",
+    "candidate": "parity/out/kiteQuartet.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "lacunaChoir",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/lacunaChoir.golden.png",
+    "candidate": "parity/out/lacunaChoir.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "lastMeridian",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/lastMeridian.golden.png",
+    "candidate": "parity/out/lastMeridian.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -2448,11 +3960,101 @@
     }
   },
   {
+    "program": "lightningAtlas",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/lightningAtlas.golden.png",
+    "candidate": "parity/out/lightningAtlas.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "linkedTori",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/linkedTori.golden.png",
+    "candidate": "parity/out/linkedTori.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "liquidFlake",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/liquidFlake.golden.png",
+    "candidate": "parity/out/liquidFlake.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "liquidSplice",
+    "effect": "filter/liquidSplice",
+    "mode": "default",
+    "golden": "parity/out/liquidSplice.golden.png",
+    "candidate": "parity/out/liquidSplice.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "loop_accum",
     "effect": "filter/loopEnd",
     "mode": "default",
     "golden": "parity/out/loop_accum.golden.png",
     "candidate": "parity/out/loop_accum.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "lotusPods",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/lotusPods.golden.png",
+    "candidate": "parity/out/lotusPods.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -2592,6 +4194,60 @@
     }
   },
   {
+    "program": "machinePsalm",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/machinePsalm.golden.png",
+    "candidate": "parity/out/machinePsalm.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "magmaLace",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/magmaLace.golden.png",
+    "candidate": "parity/out/magmaLace.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "magneticBloom",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/magneticBloom.golden.png",
+    "candidate": "parity/out/magneticBloom.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "mandala",
     "effect": null,
     "mode": "default",
@@ -2700,6 +4356,42 @@
     }
   },
   {
+    "program": "mengerVoids",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/mengerVoids.golden.png",
+    "candidate": "parity/out/mengerVoids.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "mercuryLock",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/mercuryLock.golden.png",
+    "candidate": "parity/out/mercuryLock.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "mesh_basic",
     "effect": "filter/meshRender",
     "mode": "default",
@@ -2736,6 +4428,42 @@
     }
   },
   {
+    "program": "mirrorDisk",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/mirrorDisk.golden.png",
+    "candidate": "parity/out/mirrorDisk.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "mirrorMoth",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/mirrorMoth.golden.png",
+    "candidate": "parity/out/mirrorMoth.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "mnca",
     "effect": null,
     "mode": "default",
@@ -2759,6 +4487,42 @@
     "mode": "default",
     "golden": "parity/out/modPattern.golden.png",
     "candidate": "parity/out/modPattern.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "moonHareTriad",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/moonHareTriad.golden.png",
+    "candidate": "parity/out/moonHareTriad.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "morphoVeil",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/morphoVeil.golden.png",
+    "candidate": "parity/out/morphoVeil.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -2916,6 +4680,24 @@
     }
   },
   {
+    "program": "motherOfPearl",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/motherOfPearl.golden.png",
+    "candidate": "parity/out/motherOfPearl.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "motionBlur",
     "effect": "filter/motionBlur",
     "mode": "default",
@@ -2952,11 +4734,65 @@
     }
   },
   {
+    "program": "negativeSun",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/negativeSun.golden.png",
+    "candidate": "parity/out/negativeSun.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "nestedCages",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/nestedCages.golden.png",
+    "candidate": "parity/out/nestedCages.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "newton",
     "effect": null,
     "mode": "default",
     "golden": "parity/out/newton.golden.png",
     "candidate": "parity/out/newton.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "nightFerry",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/nightFerry.golden.png",
+    "candidate": "parity/out/nightFerry.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3042,11 +4878,101 @@
     }
   },
   {
+    "program": "oakHerringbone",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/oakHerringbone.golden.png",
+    "candidate": "parity/out/oakHerringbone.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "obliqueBlocks",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/obliqueBlocks.golden.png",
+    "candidate": "parity/out/obliqueBlocks.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "octahedralShells",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/octahedralShells.golden.png",
+    "candidate": "parity/out/octahedralShells.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "octaveLock",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/octaveLock.golden.png",
+    "candidate": "parity/out/octaveLock.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "octaveWarp",
     "effect": "filter/octaveWarp",
     "mode": "default",
     "golden": "parity/out/octaveWarp.golden.png",
     "candidate": "parity/out/octaveWarp.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "octetTruss",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/octetTruss.golden.png",
+    "candidate": "parity/out/octetTruss.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3186,6 +5112,96 @@
     }
   },
   {
+    "program": "opalFoam",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/opalFoam.golden.png",
+    "candidate": "parity/out/opalFoam.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "opalineDrift",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/opalineDrift.golden.png",
+    "candidate": "parity/out/opalineDrift.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "oracleBeetle",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/oracleBeetle.golden.png",
+    "candidate": "parity/out/oracleBeetle.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "orbitScript",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/orbitScript.golden.png",
+    "candidate": "parity/out/orbitScript.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "orreryFrieze",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/orreryFrieze.golden.png",
+    "candidate": "parity/out/orreryFrieze.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "osc2d",
     "effect": null,
     "mode": "default",
@@ -3240,6 +5256,42 @@
     }
   },
   {
+    "program": "owlParliament",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/owlParliament.golden.png",
+    "candidate": "parity/out/owlParliament.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "paddyTerraces",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/paddyTerraces.golden.png",
+    "candidate": "parity/out/paddyTerraces.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "palette",
     "effect": "filter/palette",
     "mode": "default",
@@ -3276,11 +5328,47 @@
     }
   },
   {
+    "program": "pantiles",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pantiles.golden.png",
+    "candidate": "parity/out/pantiles.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "parallax",
     "effect": "filter/parallax",
     "mode": "default",
     "golden": "parity/out/parallax.golden.png",
     "candidate": "parity/out/parallax.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "parallaxInk",
+    "effect": "filter/parallaxInk",
+    "mode": "default",
+    "golden": "parity/out/parallaxInk.golden.png",
+    "candidate": "parity/out/parallaxInk.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3348,11 +5436,65 @@
     }
   },
   {
+    "program": "peacockDial",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/peacockDial.golden.png",
+    "candidate": "parity/out/peacockDial.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "peacockMail",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/peacockMail.golden.png",
+    "candidate": "parity/out/peacockMail.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "perlin",
     "effect": null,
     "mode": "default",
     "golden": "parity/out/perlin.golden.png",
     "candidate": "parity/out/perlin.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "petrolCathedral",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/petrolCathedral.golden.png",
+    "candidate": "parity/out/petrolCathedral.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3420,11 +5562,101 @@
     }
   },
   {
+    "program": "piercedDuodecagon",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/piercedDuodecagon.golden.png",
+    "candidate": "parity/out/piercedDuodecagon.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "pinch",
     "effect": "filter/pinch",
     "mode": "default",
     "golden": "parity/out/pinch.golden.png",
     "candidate": "parity/out/pinch.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "pinwheelSplit",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pinwheelSplit.golden.png",
+    "candidate": "parity/out/pinwheelSplit.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "pistonGrid",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pistonGrid.golden.png",
+    "candidate": "parity/out/pistonGrid.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "pivotCountry",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pivotCountry.golden.png",
+    "candidate": "parity/out/pivotCountry.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "pivotSquares",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pivotSquares.golden.png",
+    "candidate": "parity/out/pivotSquares.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3474,6 +5706,24 @@
     }
   },
   {
+    "program": "plasmaScript",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/plasmaScript.golden.png",
+    "candidate": "parity/out/plasmaScript.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "plasticWrap",
     "effect": "filter/plasticWrap",
     "mode": "default",
@@ -3497,6 +5747,24 @@
     "mode": "directed",
     "golden": "parity/out/plasticWrap_directed.golden.png",
     "candidate": "parity/out/plasticWrap_directed.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "pleatedDrums",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pleatedDrums.golden.png",
+    "candidate": "parity/out/pleatedDrums.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3690,6 +5958,24 @@
     }
   },
   {
+    "program": "porcelainFret",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/porcelainFret.golden.png",
+    "candidate": "parity/out/porcelainFret.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "posterize",
     "effect": "filter/posterize",
     "mode": "default",
@@ -3708,11 +5994,209 @@
     }
   },
   {
+    "program": "powerDiagram",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/powerDiagram.golden.png",
+    "candidate": "parity/out/powerDiagram.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "prismNet",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/prismNet.golden.png",
+    "candidate": "parity/out/prismNet.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "prismSwarm",
+    "effect": "filter/prismSwarm",
+    "mode": "default",
+    "golden": "parity/out/prismSwarm.golden.png",
+    "candidate": "parity/out/prismSwarm.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "prismaticAberration",
     "effect": "filter/prismaticAberration",
     "mode": "default",
     "golden": "parity/out/prismaticAberration.golden.png",
     "candidate": "parity/out/prismaticAberration.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "prismaticLift",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/prismaticLift.golden.png",
+    "candidate": "parity/out/prismaticLift.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "pulsarBraid",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pulsarBraid.golden.png",
+    "candidate": "parity/out/pulsarBraid.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "pulseGrid",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pulseGrid.golden.png",
+    "candidate": "parity/out/pulseGrid.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "pythagoras",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/pythagoras.golden.png",
+    "candidate": "parity/out/pythagoras.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "quarterTurns",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/quarterTurns.golden.png",
+    "candidate": "parity/out/quarterTurns.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "quasarMuzzle",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/quasarMuzzle.golden.png",
+    "candidate": "parity/out/quasarMuzzle.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "radialPress",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/radialPress.golden.png",
+    "candidate": "parity/out/radialPress.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "rainGate",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/rainGate.golden.png",
+    "candidate": "parity/out/rainGate.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3749,6 +6233,42 @@
     "mode": "default",
     "golden": "parity/out/reactionDiffusion.golden.png",
     "candidate": "parity/out/reactionDiffusion.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "reciprocalOgee",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/reciprocalOgee.golden.png",
+    "candidate": "parity/out/reciprocalOgee.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "reefKnot",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/reefKnot.golden.png",
+    "candidate": "parity/out/reefKnot.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3942,11 +6462,83 @@
     }
   },
   {
+    "program": "rhombicTransit",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/rhombicTransit.golden.png",
+    "candidate": "parity/out/rhombicTransit.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "ribbedBond",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/ribbedBond.golden.png",
+    "candidate": "parity/out/ribbedBond.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "ribbonAurora",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/ribbonAurora.golden.png",
+    "candidate": "parity/out/ribbonAurora.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "ridge",
     "effect": "filter/ridge",
     "mode": "default",
     "golden": "parity/out/ridge.golden.png",
     "candidate": "parity/out/ridge.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "riftLens",
+    "effect": "filter/riftLens",
+    "mode": "default",
+    "golden": "parity/out/riftLens.golden.png",
+    "candidate": "parity/out/riftLens.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -3996,6 +6588,60 @@
     }
   },
   {
+    "program": "rollerGhost",
+    "effect": "filter/rollerGhost",
+    "mode": "default",
+    "golden": "parity/out/rollerGhost.golden.png",
+    "candidate": "parity/out/rollerGhost.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "rookery",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/rookery.golden.png",
+    "candidate": "parity/out/rookery.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "rootMemory",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/rootMemory.golden.png",
+    "candidate": "parity/out/rootMemory.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "rotate",
     "effect": "filter/rotate",
     "mode": "default",
@@ -4019,6 +6665,78 @@
     "mode": "default",
     "golden": "parity/out/sacredGeometry.golden.png",
     "candidate": "parity/out/sacredGeometry.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "saddleStack",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/saddleStack.golden.png",
+    "candidate": "parity/out/saddleStack.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "saffronStatic",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/saffronStatic.golden.png",
+    "candidate": "parity/out/saffronStatic.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "saltPans",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/saltPans.golden.png",
+    "candidate": "parity/out/saltPans.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "sapphireAtrium",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/sapphireAtrium.golden.png",
+    "candidate": "parity/out/sapphireAtrium.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -4248,6 +6966,42 @@
     }
   },
   {
+    "program": "serpentBanner",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/serpentBanner.golden.png",
+    "candidate": "parity/out/serpentBanner.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "serratedSun",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/serratedSun.golden.png",
+    "candidate": "parity/out/serratedSun.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "shadow",
     "effect": "filter/shadow",
     "mode": "default",
@@ -4356,6 +7110,96 @@
     }
   },
   {
+    "program": "shellExchange",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/shellExchange.golden.png",
+    "candidate": "parity/out/shellExchange.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "shoalCut",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/shoalCut.golden.png",
+    "candidate": "parity/out/shoalCut.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "silicaWheel",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/silicaWheel.golden.png",
+    "candidate": "parity/out/silicaWheel.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "silkVortex",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/silkVortex.golden.png",
+    "candidate": "parity/out/silkVortex.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "silverWindow",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/silverWindow.golden.png",
+    "candidate": "parity/out/silverWindow.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "simpleAberration",
     "effect": "filter/simpleAberration",
     "mode": "default",
@@ -4397,6 +7241,24 @@
     "mode": "default",
     "golden": "parity/out/skew.golden.png",
     "candidate": "parity/out/skew.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "smithFold",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/smithFold.golden.png",
+    "candidate": "parity/out/smithFold.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -4518,6 +7380,42 @@
     }
   },
   {
+    "program": "solarFloe",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/solarFloe.golden.png",
+    "candidate": "parity/out/solarFloe.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "solarWhisk",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/solarWhisk.golden.png",
+    "candidate": "parity/out/solarWhisk.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "solid",
     "effect": null,
     "mode": "default",
@@ -4554,11 +7452,65 @@
     }
   },
   {
+    "program": "spectralAccordion",
+    "effect": "filter/spectralAccordion",
+    "mode": "default",
+    "golden": "parity/out/spectralAccordion.golden.png",
+    "candidate": "parity/out/spectralAccordion.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "spectrum",
     "effect": null,
     "mode": "default",
     "golden": "parity/out/spectrum.golden.png",
     "candidate": "parity/out/spectrum.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "sphereStrings",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/sphereStrings.golden.png",
+    "candidate": "parity/out/sphereStrings.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "sphericalLoom",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/sphericalLoom.golden.png",
+    "candidate": "parity/out/sphericalLoom.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -4626,6 +7578,24 @@
     }
   },
   {
+    "program": "spiralTreads",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/spiralTreads.golden.png",
+    "candidate": "parity/out/spiralTreads.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "split",
     "effect": "filter/split",
     "mode": "default",
@@ -4644,11 +7614,65 @@
     }
   },
   {
+    "program": "splitReliquary",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/splitReliquary.golden.png",
+    "candidate": "parity/out/splitReliquary.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "spookyTicker",
     "effect": "filter/spookyTicker",
     "mode": "default",
     "golden": "parity/out/spookyTicker.golden.png",
     "candidate": "parity/out/spookyTicker.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "sporeChoir",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/sporeChoir.golden.png",
+    "candidate": "parity/out/sporeChoir.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "squidChoir",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/squidChoir.golden.png",
+    "candidate": "parity/out/squidChoir.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -4698,11 +7722,65 @@
     }
   },
   {
+    "program": "steppedGables",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/steppedGables.golden.png",
+    "candidate": "parity/out/steppedGables.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "steppedPyramids",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/steppedPyramids.golden.png",
+    "candidate": "parity/out/steppedPyramids.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "stipple",
     "effect": "filter/stipple",
     "mode": "default",
     "golden": "parity/out/stipple.golden.png",
     "candidate": "parity/out/stipple.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "stippleWaves",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/stippleWaves.golden.png",
+    "candidate": "parity/out/stippleWaves.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -4793,6 +7871,24 @@
     "mode": "reticulation",
     "golden": "parity/out/stipple_reticulation.golden.png",
     "candidate": "parity/out/stipple_reticulation.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "stomata",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/stomata.golden.png",
+    "candidate": "parity/out/stomata.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -4950,6 +8046,24 @@
     }
   },
   {
+    "program": "synapticWell",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/synapticWell.golden.png",
+    "candidate": "parity/out/synapticWell.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "target",
     "effect": "filter/grain",
     "mode": "default",
@@ -5004,6 +8118,24 @@
     }
   },
   {
+    "program": "tessera",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/tessera.golden.png",
+    "candidate": "parity/out/tessera.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "testPattern",
     "effect": null,
     "mode": "default",
@@ -5045,6 +8177,24 @@
     "mode": "default",
     "golden": "parity/out/tetraCosine.golden.png",
     "candidate": "parity/out/tetraCosine.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "tetrahedralHoneycomb",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/tetrahedralHoneycomb.golden.png",
+    "candidate": "parity/out/tetrahedralHoneycomb.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -5382,6 +8532,24 @@
     }
   },
   {
+    "program": "threeSisters",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/threeSisters.golden.png",
+    "candidate": "parity/out/threeSisters.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "threshold",
     "effect": "filter/threshold",
     "mode": "default",
@@ -5418,11 +8586,65 @@
     }
   },
   {
+    "program": "tidalCrucible",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/tidalCrucible.golden.png",
+    "candidate": "parity/out/tidalCrucible.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "tidalFans",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/tidalFans.golden.png",
+    "candidate": "parity/out/tidalFans.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "tile",
     "effect": "filter/tile",
     "mode": "default",
     "golden": "parity/out/tile.golden.png",
     "candidate": "parity/out/tile.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "timeMosaic",
+    "effect": "filter/timeMosaic",
+    "mode": "default",
+    "golden": "parity/out/timeMosaic.golden.png",
+    "candidate": "parity/out/timeMosaic.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -5472,11 +8694,191 @@
     }
   },
   {
+    "program": "triadCourt",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/triadCourt.golden.png",
+    "candidate": "parity/out/triadCourt.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "triadicRift",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/triadicRift.golden.png",
+    "candidate": "parity/out/triadicRift.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "triangularPrisms",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/triangularPrisms.golden.png",
+    "candidate": "parity/out/triangularPrisms.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "trinaryRising",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/trinaryRising.golden.png",
+    "candidate": "parity/out/trinaryRising.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "triskelionInlay",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/triskelionInlay.golden.png",
+    "candidate": "parity/out/triskelionInlay.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "truchetPipes",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/truchetPipes.golden.png",
+    "candidate": "parity/out/truchetPipes.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "tulipVault",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/tulipVault.golden.png",
+    "candidate": "parity/out/tulipVault.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "tunnel",
     "effect": "filter/tunnel",
     "mode": "default",
     "golden": "parity/out/tunnel.golden.png",
     "candidate": "parity/out/tunnel.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "turquoiseFault",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/turquoiseFault.golden.png",
+    "candidate": "parity/out/turquoiseFault.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "twelveChimes",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/twelveChimes.golden.png",
+    "candidate": "parity/out/twelveChimes.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "twillShift",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/twillShift.golden.png",
+    "candidate": "parity/out/twillShift.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -5526,11 +8928,155 @@
     }
   },
   {
+    "program": "vanishingCity",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/vanishingCity.golden.png",
+    "candidate": "parity/out/vanishingCity.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "vaseline",
     "effect": "filter/vaseline",
     "mode": "default",
     "golden": "parity/out/vaseline.golden.png",
     "candidate": "parity/out/vaseline.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "vaultGlass",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/vaultGlass.golden.png",
+    "candidate": "parity/out/vaultGlass.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "vaultedGrid",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/vaultedGrid.golden.png",
+    "candidate": "parity/out/vaultedGrid.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "veiledGiant",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/veiledGiant.golden.png",
+    "candidate": "parity/out/veiledGiant.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "velvetAtom",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/velvetAtom.golden.png",
+    "candidate": "parity/out/velvetAtom.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "velvetPaws",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/velvetPaws.golden.png",
+    "candidate": "parity/out/velvetPaws.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "venusComb",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/venusComb.golden.png",
+    "candidate": "parity/out/venusComb.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "vesperCuts",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/vesperCuts.golden.png",
+    "candidate": "parity/out/vesperCuts.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
@@ -5562,6 +9108,24 @@
     }
   },
   {
+    "program": "vitreousSeed",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/vitreousSeed.golden.png",
+    "candidate": "parity/out/vitreousSeed.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
     "program": "warp",
     "effect": "filter/warp",
     "mode": "default",
@@ -5571,6 +9135,24 @@
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
     "ssim": 0.9999999403953552,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "waterClock",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/waterClock.golden.png",
+    "candidate": "parity/out/waterClock.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
     "passed": true,
     "skipped": false,
     "policy": {
@@ -5765,6 +9347,24 @@
     "mode": "default",
     "golden": "parity/out/wormhole.golden.png",
     "candidate": "parity/out/wormhole.candidate.png",
+    "status": "PASS",
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "ssim": 1.0,
+    "passed": true,
+    "skipped": false,
+    "policy": {
+      "tolerance": 0.0,
+      "ssim_min": 0.999,
+      "reason": "strict byte-exact comparison passed"
+    }
+  },
+  {
+    "program": "wovenDiamond",
+    "effect": null,
+    "mode": "default",
+    "golden": "parity/out/wovenDiamond.golden.png",
+    "candidate": "parity/out/wovenDiamond.candidate.png",
     "status": "PASS",
     "max_abs_diff": 0.0,
     "mean_abs_diff": 0.0,
