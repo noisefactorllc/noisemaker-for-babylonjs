@@ -1331,8 +1331,17 @@ export class BabylonBackend {
     }
     this._ensureDepthBuffer(outRec) // attach a DEPTH_COMPONENT24 renderbuffer to the bound FBO
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true)
-    gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW); gl.cullFace(gl.BACK)
-    gl.clear(gl.DEPTH_BUFFER_BIT)
+    // Match upstream WebGL2Backend: the authored cullMode and clear flag apply only to
+    // scene passes (state.scenePasses). An effect triangles pass always culls back faces
+    // and clears depth.
+    const scenePass = state?.scenePasses === true
+    const cullMode = scenePass ? pass.cullMode : 'back'
+    if (cullMode === 'none') gl.disable(gl.CULL_FACE)
+    else {
+      gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW)
+      gl.cullFace(cullMode === 'front' ? gl.FRONT : gl.BACK)
+    }
+    if (!scenePass || pass.clear !== false) gl.clear(gl.DEPTH_BUFFER_BIT)
     const effect = prog.wrapper.effect
     this.engine.enableEffect(prog.wrapper.drawWrapper)
     this._bindInputs(pass, prog, effect, state)
@@ -1480,8 +1489,8 @@ export class BabylonBackend {
   _setUniform (effect, name, type, value, arraySize = 0) {
     switch (type) {
       case 'float':
-        if (arraySize > 0 || value instanceof Float32Array) {
-          effect.setArray(name, (value instanceof Float32Array || Array.isArray(value)) ? value : [value])
+        if (arraySize > 0 || this._isVectorValue(value)) {
+          effect.setArray(name, this._isVectorValue(value) ? (Array.isArray(value) ? value : new Float32Array(value)) : [value])
         } else {
           effect.setFloat(name, Array.isArray(value) ? value[0] : value)
         }
@@ -1493,17 +1502,17 @@ export class BabylonBackend {
         effect.setBool(name, typeof value === 'boolean' ? value : !!value)
         break
       case 'vec2': {
-        const a = Array.isArray(value) ? value : [value, value]
+        const a = this._isVectorValue(value) ? value : [value, value]
         effect.setFloat2(name, a[0] ?? 0, a[1] ?? 0)
         break
       }
       case 'vec3': {
-        const a = Array.isArray(value) ? value : [value, value, value]
+        const a = this._isVectorValue(value) ? value : [value, value, value]
         effect.setFloat3(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0)
         break
       }
       case 'vec4': {
-        const a = Array.isArray(value) ? value : [value, value, value, value]
+        const a = this._isVectorValue(value) ? value : [value, value, value, value]
         effect.setFloat4(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 1)
         break
       }
@@ -1517,9 +1526,15 @@ export class BabylonBackend {
         break
       default:
         // ivecN / uintN / etc. — fall back to float-ish; extend as needed.
-        if (Array.isArray(value)) effect.setArray(name, value)
+        if (this._isVectorValue(value)) effect.setArray(name, Array.isArray(value) ? value : new Float32Array(value))
         else effect.setFloat(name, value)
     }
+  }
+
+  // Plain arrays and TypedArray views (Float32Array, ...) are both vector inputs.
+  // DataView has no indexed elements, so it is not a vector.
+  _isVectorValue (value) {
+    return Array.isArray(value) || (ArrayBuffer.isView(value) && !(value instanceof DataView))
   }
 
   // ---- std140 uniform blocks (UBO) -------------------------------------------
@@ -1553,9 +1568,7 @@ export class BabylonBackend {
     const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORM_BLOCKS)
     if (!count) return blocks
     const layoutArray = this._normalizeLayout(layout)
-    let maxSlot = 0
-    for (const e of layoutArray) maxSlot = Math.max(maxSlot, e.slot)
-    const layoutSize = (maxSlot + 1) * 16
+    const layoutSize = this._layoutBytes(layoutArray)
     for (let i = 0; i < count; i++) {
       const name = gl.getActiveUniformBlockName(program, i)
       if (!name) continue
@@ -1576,8 +1589,39 @@ export class BabylonBackend {
   _normalizeLayout (layout) {
     if (Array.isArray(layout)) return layout
     const out = []
-    for (const [name, spec] of Object.entries(layout || {})) out.push({ name, slot: spec.slot, components: spec.components })
+    for (const [name, spec] of Object.entries(layout || {})) {
+      if (!spec) continue
+      if (Number.isFinite(spec.offset)) out.push({ name, offset: spec.offset, type: spec.type, size: spec.size, components: spec.components })
+      else out.push({ name, slot: spec.slot, components: spec.components, type: spec.type })
+    }
     return out
+  }
+
+  // Required byte extent of a layout: vec4 slots for slot/component entries,
+  // declared extent for byte-offset entries.
+  _layoutBytes (layoutArray) {
+    let maxSlot = -1
+    let maxEnd = 0
+    for (const entry of layoutArray || []) {
+      if (!entry) continue
+      if (Number.isFinite(entry.slot)) maxSlot = Math.max(maxSlot, entry.slot)
+      else if (Number.isFinite(entry.offset) && entry.offset >= 0) {
+        maxEnd = Math.max(maxEnd, entry.offset + this._byteEntryBytes(entry))
+      }
+    }
+    return Math.max(maxSlot >= 0 ? (maxSlot + 1) * 16 : 0, maxEnd)
+  }
+
+  _byteEntryBytes (entry) {
+    if (Number.isFinite(entry.size) && entry.size > 0) return entry.size
+    if (Number.isFinite(entry.components) && entry.components > 0) return entry.components * 4
+    return 4
+  }
+
+  // A byte-offset entry carries an explicit byte offset (upstream std140 layout)
+  // instead of a vec4 slot. Entries without a usable slot or offset are ignored.
+  _isByteLayoutEntry (entry) {
+    return !Number.isFinite(entry.slot) && Number.isFinite(entry.offset) && entry.offset >= 0
   }
 
   // pass.uniforms override state.globalUniforms (same precedence as webgl2.bindUniformBlocks).
@@ -1600,12 +1644,12 @@ export class BabylonBackend {
     return undefined
   }
 
-  // std140 pack: each entry's first component lands at slot*16 + componentOffset, consecutive
-  // floats follow (little-endian). Byte-for-byte identical to webgl2.packUniformsWithLayout.
+  // std140 pack: slot entries land at slot*16 + componentOffset; byte-offset entries
+  // land at their declared byte offset. Vectors accept plain arrays and TypedArray
+  // views. Byte-for-byte identical to webgl2.packUniformsWithLayout for slot layouts.
   _packUniformsWithLayout (uniforms, layoutArray, minSize = 0) {
-    let maxSlot = 0
-    for (const e of layoutArray) maxSlot = Math.max(maxSlot, e.slot)
-    const bufferSize = Math.max(minSize, (maxSlot + 1) * 16)
+    const entries = layoutArray || []
+    const bufferSize = Math.max(minSize, this._layoutBytes(entries), 16)
     if (!this._packedBuffer || bufferSize > this._packedBuffer.byteLength) {
       this._packedBuffer = new ArrayBuffer(bufferSize)
       this._packedView = new DataView(this._packedBuffer)
@@ -1614,19 +1658,41 @@ export class BabylonBackend {
     const view = this._packedView
     this._packedBytes.fill(0, 0, bufferSize)
     const co = { x: 0, y: 4, z: 8, w: 12 }
-    for (const entry of layoutArray) {
+    const writePacked = (offset, rawValue, entryType) => {
+      if (offset < 0 || offset + 4 > bufferSize) return
+      const numeric = typeof rawValue === 'boolean' ? (rawValue ? 1 : 0) : rawValue
+      if (typeof numeric !== 'number' || !Number.isFinite(numeric)) return
+      const type = String(entryType || '').toLowerCase()
+      if (type.startsWith('i') || type === 'int') view.setInt32(offset, Math.round(numeric), true)
+      else if (type.startsWith('u') || type === 'uint') view.setUint32(offset, Math.round(numeric), true)
+      else view.setFloat32(offset, numeric, true)
+    }
+    for (const entry of entries) {
+      if (!entry) continue
       const value = this._resolveBlockAlias(entry.name, uniforms)
       if (value === undefined || value === null) continue
+      if (this._isByteLayoutEntry(entry)) {
+        // Upstream std140 byte layout: scalar or vector at an explicit byte offset.
+        if (this._isVectorValue(value)) {
+          const capacity = Math.min(value.length, Math.floor(this._byteEntryBytes(entry) / 4))
+          for (let i = 0; i < capacity; i++) writePacked(entry.offset + i * 4, value[i], entry.type)
+        } else {
+          writePacked(entry.offset, value, entry.type)
+        }
+        continue
+      }
+      if (!Number.isFinite(entry.slot)) continue
+      const components = typeof entry.components === 'string' ? entry.components : ''
+      if (!components.length) continue
       const slotOffset = entry.slot * 16
-      const comp = entry.components
-      if (comp.length === 1) {
-        const offset = slotOffset + co[comp]
+      if (components.length === 1) {
+        const offset = slotOffset + (co[components] ?? 0)
         if (typeof value === 'boolean') view.setFloat32(offset, value ? 1.0 : 0.0, true)
         else if (typeof value === 'number') view.setFloat32(offset, value, true)
       } else {
-        const offset = slotOffset + co[comp[0]]
-        if (Array.isArray(value)) {
-          for (let i = 0; i < Math.min(value.length, comp.length); i++) view.setFloat32(offset + i * 4, value[i], true)
+        const offset = slotOffset + (co[components[0]] ?? 0)
+        if (this._isVectorValue(value)) {
+          for (let i = 0; i < Math.min(value.length, components.length); i++) view.setFloat32(offset + i * 4, value[i], true)
         } else if (typeof value === 'number') {
           view.setFloat32(offset, value, true)
         }
@@ -1636,7 +1702,7 @@ export class BabylonBackend {
   }
 
   _setBlend (blend) {
-    this.engine.setAlphaMode(blend ? Constants.ALPHA_ONEONE_ONEONE : Constants.ALPHA_DISABLE)
+    this.engine.setAlphaMode(this._resolveAlphaMode(blend))
     if (!blend) return
     // GL blend enum values (ONE=1, FUNC_ADD=0x8006) — the engine's alphaState stores raw
     // numbers, so blend setup is identical with or without a raw WebGL2 context.
@@ -1646,6 +1712,21 @@ export class BabylonBackend {
     // factors there so EffectRenderer preserves the upstream blendFunc contract.
     this.engine.alphaState.setAlphaBlendFunctionParameters(src, dst, src, dst)
     this.engine.alphaState.setAlphaEquationParameters(0x8006, 0x8006)
+  }
+
+  // Babylon preset for an upstream blend spec. Both hyphenated (`one-minus-src-alpha`)
+  // and GL underscore (`ONE_MINUS_SRC_ALPHA`) spellings normalise to the same key.
+  // Custom factor pairs keep an additive preset; _setBlend uploads their raw factors.
+  _resolveAlphaMode (blend) {
+    if (!blend) return Constants.ALPHA_DISABLE
+    if (!Array.isArray(blend)) return Constants.ALPHA_ONEONE
+    const norm = (factor) => typeof factor === 'string' ? factor.toLowerCase().replace(/_/g, '-') : factor
+    const src = norm(blend[0])
+    const dst = norm(blend[1])
+    if (src === 'one' && dst === 'one') return Constants.ALPHA_ONEONE
+    if (src === 'one' && dst === 'one-minus-src-alpha') return Constants.ALPHA_PREMULTIPLIED
+    if (src === 'src-alpha' && dst === 'one-minus-src-alpha') return Constants.ALPHA_COMBINE
+    return Constants.ALPHA_ONEONE
   }
 
   // ---- frame lifecycle / present / readback ----------------------------------

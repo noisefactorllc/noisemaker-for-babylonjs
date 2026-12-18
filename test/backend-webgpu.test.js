@@ -125,7 +125,7 @@ test('blend factors and equations resolve without a raw GL context', () => {
 
   backend._setBlend(['one', 'zero'])
   assert.deepEqual(alphaCalls, [
-    Constants.ALPHA_ONEONE_ONEONE,
+    Constants.ALPHA_ONEONE,
     ['blendFunc', 1, 0, 1, 0],
     ['equation', 0x8006, 0x8006]
   ])
@@ -133,7 +133,7 @@ test('blend factors and equations resolve without a raw GL context', () => {
   alphaCalls.length = 0
   backend._setBlend(true)
   assert.deepEqual(alphaCalls, [
-    Constants.ALPHA_ONEONE_ONEONE,
+    Constants.ALPHA_ONEONE,
     ['blendFunc', 1, 1, 1, 1],
     ['equation', 0x8006, 0x8006]
   ])
