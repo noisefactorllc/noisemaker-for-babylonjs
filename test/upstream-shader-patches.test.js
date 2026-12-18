@@ -42,6 +42,19 @@ test('patched GLSL reaches compiled fat graphs (pointsBillboardRender highp samp
   assert.ok(depthCount >= 2, `depthKeys and depthMerge reach compiled graphs (found ${depthCount} depth-stage declarations)`)
 })
 
+test('compiled fat graphs carry the billboard deposit mantissa rounding', async () => {
+  const fat = await exportFatGraph('search synth, points, render\nnoise().pointsEmit().pointsBillboardRender().write(o0)\nrender(o0)')
+  const sources = Object.values(fat.programs).map(p => `${p.glsl || ''}${p.fragment || ''}`).join('\n')
+  assert.ok(sources.includes('fragColor = roundMantissa(color);'),
+    'compiled fat graph embeds the rounded deposit fragment')
+  assert.ok(sources.includes('uintBitsToFloat((floatBitsToUint(color.x) + 0x400u) & 0xFFFFF800u)'),
+    'compiled fat graph embeds the fixed-mantissa rounding')
+  const { getEffect } = await bootEngine()
+  const wgsl = getEffect('render/pointsBillboardRender').shaders.deposit.wgsl
+  assert.ok(wgsl.includes('fn roundMantissa(color: vec4f) -> vec4f {'),
+    'the deposit WGSL twin carries the matching rounding')
+})
+
 test('patched GLSL reaches compiled fat graphs (a1a3fa2a 8-bit quantize)', async () => {
   // glitch: the quantize lands between the glitch() call and the scanlines mix chain.
   const glitchFat = await exportFatGraph('search synth, classicNoisedeck\nnoise(seed: 1, scaleX: 50, scaleY: 50).glitch().write(o0)\nrender(o0)')

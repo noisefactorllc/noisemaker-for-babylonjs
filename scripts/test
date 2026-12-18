@@ -10,6 +10,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+if [[ ! -d node_modules/esbuild || ! -d node_modules/playwright ]]; then
+  npm ci --no-audit --no-fund
+fi
+if [[ ! -f vendor/noisemaker/noisemaker-shaders-core.esm.js ]]; then
+  bash vendor/fetch.sh
+fi
+export PLAYWRIGHT_BROWSERS_PATH="${PLAYWRIGHT_BROWSERS_PATH:-$PWD/.cache/ms-playwright}"
+if [[ ! -x "$(node -e 'console.log(require("playwright").chromium.executablePath())')" ]]; then
+  npx playwright install chromium
+fi
+
 if [[ -z "${NM_CHANGED_FILES:-}" ]]; then
   exec node --test test/*.test.js
 fi
