@@ -40,7 +40,6 @@ test('_resolveAlphaMode maps presets and both factor spellings', () => {
   assert.equal(backend._resolveAlphaMode(['ONE', 'ONE_MINUS_SRC_ALPHA']), Constants.ALPHA_PREMULTIPLIED)
   assert.equal(backend._resolveAlphaMode(['src-alpha', 'one-minus-src-alpha']), Constants.ALPHA_COMBINE)
   assert.equal(backend._resolveAlphaMode(['SRC_ALPHA', 'ONE_MINUS_SRC_ALPHA']), Constants.ALPHA_COMBINE)
-  // Custom factor pairs keep a usable preset; _setBlend uploads their raw factors.
   assert.equal(backend._resolveAlphaMode(['one', 'zero']), Constants.ALPHA_ONEONE)
 })
 
@@ -50,22 +49,24 @@ test('_packUniformsWithLayout packs byte-offset and slot entries with TypedArray
     {
       scale: 2.5,
       count: 7,
+      mask: 3,
       tint: new Float32Array([0.25, 0.5, 0.75, 1]),
       bias: new Float32Array([0.125, 0.25])
     },
     [
       { name: 'scale', offset: 0, type: 'f32' },
       { name: 'count', offset: 4, type: 'i32' },
+      { name: 'mask', offset: 8, type: 'u32' },
       { name: 'tint', offset: 16, type: 'f32', components: 4 },
       { name: 'bias', slot: 2, components: 'xy' }
     ]
   )
 
-  // Slot 2 needs three vec4 registers; the byte entries fit inside them.
   assert.equal(data.byteLength, 48)
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
   assert.equal(view.getFloat32(0, true), 2.5)
   assert.equal(view.getInt32(4, true), 7)
+  assert.equal(view.getUint32(8, true), 3)
   assert.deepEqual(
     [view.getFloat32(16, true), view.getFloat32(20, true), view.getFloat32(24, true), view.getFloat32(28, true)],
     [0.25, 0.5, 0.75, 1]

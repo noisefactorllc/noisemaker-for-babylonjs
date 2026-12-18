@@ -1331,9 +1331,6 @@ export class BabylonBackend {
     }
     this._ensureDepthBuffer(outRec) // attach a DEPTH_COMPONENT24 renderbuffer to the bound FBO
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true)
-    // Match upstream WebGL2Backend: the authored cullMode and clear flag apply only to
-    // scene passes (state.scenePasses). An effect triangles pass always culls back faces
-    // and clears depth.
     const scenePass = state?.scenePasses === true
     const cullMode = scenePass ? pass.cullMode : 'back'
     if (cullMode === 'none') gl.disable(gl.CULL_FACE)
@@ -1531,8 +1528,6 @@ export class BabylonBackend {
     }
   }
 
-  // Plain arrays and TypedArray views (Float32Array, ...) are both vector inputs.
-  // DataView has no indexed elements, so it is not a vector.
   _isVectorValue (value) {
     return Array.isArray(value) || (ArrayBuffer.isView(value) && !(value instanceof DataView))
   }
@@ -1597,8 +1592,6 @@ export class BabylonBackend {
     return out
   }
 
-  // Required byte extent of a layout: vec4 slots for slot/component entries,
-  // declared extent for byte-offset entries.
   _layoutBytes (layoutArray) {
     let maxSlot = -1
     let maxEnd = 0
@@ -1618,8 +1611,6 @@ export class BabylonBackend {
     return 4
   }
 
-  // A byte-offset entry carries an explicit byte offset (upstream std140 layout)
-  // instead of a vec4 slot. Entries without a usable slot or offset are ignored.
   _isByteLayoutEntry (entry) {
     return !Number.isFinite(entry.slot) && Number.isFinite(entry.offset) && entry.offset >= 0
   }
@@ -1644,9 +1635,8 @@ export class BabylonBackend {
     return undefined
   }
 
-  // std140 pack: slot entries land at slot*16 + componentOffset; byte-offset entries
-  // land at their declared byte offset. Vectors accept plain arrays and TypedArray
-  // views. Byte-for-byte identical to webgl2.packUniformsWithLayout for slot layouts.
+  // std140 pack: each entry's first component lands at slot*16 + componentOffset, consecutive
+  // floats follow (little-endian). Byte-for-byte identical to webgl2.packUniformsWithLayout.
   _packUniformsWithLayout (uniforms, layoutArray, minSize = 0) {
     const entries = layoutArray || []
     const bufferSize = Math.max(minSize, this._layoutBytes(entries), 16)
@@ -1672,7 +1662,6 @@ export class BabylonBackend {
       const value = this._resolveBlockAlias(entry.name, uniforms)
       if (value === undefined || value === null) continue
       if (this._isByteLayoutEntry(entry)) {
-        // Upstream std140 byte layout: scalar or vector at an explicit byte offset.
         if (this._isVectorValue(value)) {
           const capacity = Math.min(value.length, Math.floor(this._byteEntryBytes(entry) / 4))
           for (let i = 0; i < capacity; i++) writePacked(entry.offset + i * 4, value[i], entry.type)
@@ -1714,9 +1703,6 @@ export class BabylonBackend {
     this.engine.alphaState.setAlphaEquationParameters(0x8006, 0x8006)
   }
 
-  // Babylon preset for an upstream blend spec. Both hyphenated (`one-minus-src-alpha`)
-  // and GL underscore (`ONE_MINUS_SRC_ALPHA`) spellings normalise to the same key.
-  // Custom factor pairs keep an additive preset; _setBlend uploads their raw factors.
   _resolveAlphaMode (blend) {
     if (!blend) return Constants.ALPHA_DISABLE
     if (!Array.isArray(blend)) return Constants.ALPHA_ONEONE
