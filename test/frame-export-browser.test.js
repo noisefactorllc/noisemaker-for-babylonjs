@@ -132,6 +132,8 @@ test('Babylon frame export applies alpha modes to odd-width RGBA8 pixels in real
     assert.equal(result.height, 2)
     assert.equal(result.rowStride, 12)
     assert.equal(result.displayP3Accepted, true)
+    assert.notDeepEqual(result.displayP3, result.straight,
+      'a display-p3 export must convert the sRGB source instead of copying its bytes')
     assert.deepEqual(result.straight, [
       255, 255, 255, 128, 0, 255, 0, 64, 255, 0, 0, 255,
       255, 0, 255, 128, 0, 255, 255, 64, 255, 255, 0, 0

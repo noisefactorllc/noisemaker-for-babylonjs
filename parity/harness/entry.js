@@ -385,6 +385,46 @@ window.nmRunFrameExportAlphaModes = async function () {
       return completed
     }
 
+    // The same sRGB-to-Display-P3 present conversion the resolve program runs,
+    // in JavaScript, so a display-p3 export is checked against the conversion
+    // and not against the untransformed sRGB bytes.
+    const SRGB_TO_DISPLAY_P3 = [
+      0.8224621, 0.177538, 0.0,
+      0.0331941, 0.9668058, 0.0,
+      0.0170827, 0.0723974, 0.9105199
+    ]
+    const decodeSrgb = value => {
+      const magnitude = Math.abs(value)
+      return Math.sign(value) * (magnitude <= 0.04045 ? magnitude / 12.92 : ((magnitude + 0.055) / 1.055) ** 2.4)
+    }
+    const encodeSrgb = value => {
+      const magnitude = Math.abs(value)
+      return Math.sign(value) * (magnitude <= 0.0031308 ? magnitude * 12.92 : 1.055 * magnitude ** (1 / 2.4) - 0.055)
+    }
+    const clamp01 = value => Math.min(1, Math.max(0, value))
+    const presentDisplayP3Straight = (r, g, b, a) => {
+      const alpha = clamp01(a)
+      const premultiplied = [clamp01(r), clamp01(g), clamp01(b)]
+      const linear = premultiplied.map(value => decodeSrgb(alpha > 0 ? value / alpha : value))
+      const p3 = [
+        SRGB_TO_DISPLAY_P3[0] * linear[0] + SRGB_TO_DISPLAY_P3[1] * linear[1] + SRGB_TO_DISPLAY_P3[2] * linear[2],
+        SRGB_TO_DISPLAY_P3[3] * linear[0] + SRGB_TO_DISPLAY_P3[4] * linear[1] + SRGB_TO_DISPLAY_P3[5] * linear[2],
+        SRGB_TO_DISPLAY_P3[6] * linear[0] + SRGB_TO_DISPLAY_P3[7] * linear[1] + SRGB_TO_DISPLAY_P3[8] * linear[2]
+      ]
+      return [...p3.map(value => Math.round(clamp01(encodeSrgb(value)) * 255)), Math.round(alpha * 255)]
+    }
+    const expectedDisplayP3 = []
+    for (let row = 0; row < height; row++) {
+      // texSubImage2D rows begin at the GL bottom; the exporter returns the top row first.
+      const rowStart = (height - 1 - row) * width * 4
+      for (let x = 0; x < width * 4; x += 4) {
+        const i = rowStart + x
+        expectedDisplayP3.push(...presentDisplayP3Straight(
+          source[i] / 255, source[i + 1] / 255, source[i + 2] / 255, source[i + 3] / 255
+        ))
+      }
+    }
+
     const straight = await exportFrame('straight')
     const opaque = await exportFrame('opaque')
     const premultiplied = await exportFrame('premultiplied')
@@ -396,7 +436,8 @@ window.nmRunFrameExportAlphaModes = async function () {
       straight,
       opaque,
       premultiplied,
-      displayP3Accepted: displayP3.every((value, index) => value === straight[index])
+      displayP3,
+      displayP3Accepted: displayP3.every((value, index) => value === expectedDisplayP3[index])
     }
   } finally {
     try { queue?.close() } catch { /* noop */ }

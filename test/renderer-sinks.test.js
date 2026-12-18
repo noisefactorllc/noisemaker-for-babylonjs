@@ -617,6 +617,120 @@ test('Babylon frame export accepts every canonical color-space and alpha-mode de
   }
 })
 
+test('Babylon frame export dispatches a Display P3 resolve program for display-p3 slots', () => {
+  const p3Descriptor = { ...DESCRIPTOR, colorSpace: 'display-p3' }
+  const { gl, backend } = makeBackend()
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  const adapter = queue.adapter
+
+  queue.configure(DESCRIPTOR)
+  assert.equal(queue._slots[0].adapterSlot.colorSpace, 'srgb')
+  adapter.destroySlot(queue._slots[0].adapterSlot)
+  adapter.destroySlot(queue._slots[1].adapterSlot)
+
+  queue.configure(p3Descriptor)
+  assert.equal(queue._slots[0].adapterSlot.colorSpace, 'display-p3')
+  assert.equal(adapter._program, null)
+  assert.ok(adapter._displayP3Program, 'a display-p3 slot must link its own resolve program')
+
+  const p3Source = gl.shaderSources.find(source => source.includes('NM_SRGB_TO_DISPLAY_P3'))
+  assert.ok(p3Source, 'the Display P3 resolve program must carry the sRGB-to-Display-P3 matrix')
+  assert.match(p3Source, /nmExportDisplayP3Straight/)
+  assert.match(p3Source, /nmExportDisplayP3Premultiplied/)
+
+  assert.equal(queue.enqueue('source', 0, () => {}), true)
+  const useProgramHandles = gl.calls.filter(call => call[0] === 'useProgram').map(call => call[1])
+  assert.ok(useProgramHandles.includes(adapter._displayP3Program.handle))
+  const clampUniform = gl.calls.find(call => call[0] === 'uniform1i' && call[1]?.name === 'u_clampToSrgb')
+  assert.equal(clampUniform?.[2], 1)
+
+  queue.close()
+  assert.equal(adapter._displayP3Program, null, 'the last slot must release the Display P3 resolve program')
+  assert.equal(gl.calls.filter(call => call[0] === 'deleteProgram').length,
+    gl.calls.filter(call => call[0] === 'createProgram').length)
+})
+
+test('Babylon frame export deletes the fence and wipes caches when the read unbind throws', () => {
+  const { gl, backend } = makeBackend()
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  queue.configure(DESCRIPTOR)
+  queue.enqueue('source', 0, () => {})
+  const slot = queue._slots[0].adapterSlot
+  gl.waitStatus = gl.ALREADY_SIGNALED
+  assert.equal(queue.adapter.poll(slot), true)
+
+  const unbindError = new Error('unbind PBO failed')
+  const bindBuffer = gl.bindBuffer.bind(gl)
+  gl.bindBuffer = (target, buffer) => {
+    bindBuffer(target, buffer)
+    if (target === gl.PIXEL_PACK_BUFFER && buffer === null) throw unbindError
+  }
+
+  assert.throws(() => queue.adapter.read(slot), error => error === unbindError)
+  assert.equal(slot.fence, null, 'the failed unbind must not skip the fence delete')
+  assert.equal(slot.ready, false)
+  assert.equal(gl.calls.filter(call => call[0] === 'deleteSync').length, 1)
+  assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'), 'the failed unbind must not skip the cache wipe')
+})
+
+test('Babylon frame export preserves a primary read failure when cleanup also throws', () => {
+  const { gl, backend } = makeBackend()
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  queue.configure(DESCRIPTOR)
+  queue.enqueue('source', 0, () => {})
+  const slot = queue._slots[0].adapterSlot
+  gl.waitStatus = gl.ALREADY_SIGNALED
+  assert.equal(queue.adapter.poll(slot), true)
+
+  const readError = new Error('getBufferSubData failed')
+  const unbindError = new Error('unbind PBO failed')
+  const bindBuffer = gl.bindBuffer.bind(gl)
+  gl.bindBuffer = (target, buffer) => {
+    bindBuffer(target, buffer)
+    if (target === gl.PIXEL_PACK_BUFFER && buffer === null) throw unbindError
+  }
+  gl.getBufferSubData = () => { throw readError }
+
+  assert.throws(() => queue.adapter.read(slot), error => error === readError)
+  assert.equal(slot.fence, null)
+  assert.equal(slot.ready, false)
+  assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'))
+})
+
+test('BabylonFrameExportAdapter._compileShader deletes the created shader when shaderSource throws', () => {
+  const { gl, backend } = makeBackend()
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  const shaderError = new Error('shaderSource boom')
+  gl.shaderSource = () => { throw shaderError }
+
+  assert.throws(() => queue.configure(DESCRIPTOR), error => error === shaderError)
+  const count = name => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('deleteShader'), count('createShader'), 'a throw from shaderSource must delete the created shader')
+  assert.equal(count('deleteProgram'), count('createProgram'))
+  assert.equal(queue.adapter._program, null)
+})
+
+test('BabylonFrameExportAdapter.createSlot keeps wiping caches and deletes resources when a reset unbind throws', () => {
+  const { gl, backend } = makeBackend()
+  const queue = backend.createFrameExportQueue({ slots: 2 })
+  const resetError = new Error('reset unbind failed')
+  const bindBuffer = gl.bindBuffer.bind(gl)
+  gl.bindBuffer = (target, buffer) => {
+    bindBuffer(target, buffer)
+    if (target === gl.PIXEL_PACK_BUFFER && buffer === null) throw resetError
+  }
+
+  assert.throws(() => queue.configure(DESCRIPTOR), error => error === resetError)
+  const count = name => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('deleteTexture'), count('createTexture'))
+  assert.equal(count('deleteFramebuffer'), count('createFramebuffer'))
+  assert.equal(count('deleteBuffer'), count('createBuffer'))
+  assert.equal(count('deleteProgram'), count('createProgram'))
+  assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'), 'the reset failure must not skip the cache wipe')
+  assert.equal(queue.adapter._slotCount, 0)
+  assert.equal(queue.adapter._program, null)
+})
+
 test('Babylon frame export rejects noncanonical descriptors before allocating GPU resources', () => {
   const invalidDescriptors = [
     null,
