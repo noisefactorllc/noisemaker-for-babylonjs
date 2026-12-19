@@ -142,3 +142,42 @@ test('blend factors and equations resolve without a raw GL context', () => {
   backend._setBlend(false)
   assert.deepEqual(alphaCalls, [Constants.ALPHA_DISABLE])
 })
+
+test('readPixels expands WebGPU single-channel R8 readback to RGBA', async () => {
+  const { engine } = makeFakeEngine()
+  engine._readTexturePixels = async () => new Uint8Array([0, 64, 128, 255])
+  const backend = makeBackend(engine)
+  backend.gl = null
+  backend._isWebGPU = true
+  backend.textures.set('mask', { internal: 'maskTex', width: 2, height: 2, format: 'r8' })
+
+  const { width, height, data } = await backend.readPixels('mask')
+
+  assert.deepEqual({ width, height }, { width: 2, height: 2 })
+  assert.deepEqual([...data], [
+    0, 0, 0, 255,
+    64, 64, 64, 255,
+    128, 128, 128, 255,
+    255, 255, 255, 255
+  ])
+})
+
+test('readPixels quantizes WebGPU single-channel float readback to RGBA', async () => {
+  for (const format of ['r16f', 'r32f']) {
+    const { engine } = makeFakeEngine()
+    engine._readTexturePixels = async () => new Float32Array([0, 0.25, 0.5, 1])
+    const backend = makeBackend(engine)
+    backend.gl = null
+    backend._isWebGPU = true
+    backend.textures.set('mask', { internal: 'maskTex', width: 2, height: 2, format })
+
+    const { data } = await backend.readPixels('mask')
+
+    assert.deepEqual([...data], [
+      0, 0, 0, 255,
+      64, 64, 64, 255,
+      128, 128, 128, 255,
+      255, 255, 255, 255
+    ])
+  }
+})

@@ -1797,6 +1797,24 @@ export class BabylonBackend {
     }
   }
 
+  async _readSingleChannel (rec, out, type) {
+    if (this.gl) {
+      this._readGrayscale(rec, out, type)
+      return
+    }
+    const { internal, width, height } = rec
+    const raw = await this.engine._readTexturePixels(internal, width, height, -1, 0, null, true, false, 0, 0)
+    const pixels = width * height
+    for (let i = 0; i < pixels && i < raw.length; i++) {
+      const value = raw instanceof Float32Array
+        ? Math.max(0, Math.min(255, Math.round(raw[i] * 255)))
+        : raw[i]
+      const j = i * 4
+      out[j] = out[j + 1] = out[j + 2] = value
+      out[j + 3] = 255
+    }
+  }
+
   // Mirrors webgl2.readPixels: returns top-down RGBA8 (0..255). Half-float values are
   // quantized with round(v*255), exactly like the reference golden readback.
   async readPixels (textureId) {
@@ -1806,8 +1824,7 @@ export class BabylonBackend {
     const out = new Uint8Array(width * height * 4)
     const { format, type } = resolveFormat(rec.format)
     if (format === Constants.TEXTUREFORMAT_R) {
-      if (this._isWebGPU) throw new Error('BabylonBackend.readPixels: single-channel R readbacks require a raw WebGL2 context (WebGPU engine)')
-      this._readGrayscale(rec, out, type)
+      await this._readSingleChannel(rec, out, type)
     } else {
       const raw = await this.engine._readTexturePixels(internal, width, height, -1, 0, null, true, false, 0, 0)
       if (raw instanceof Float32Array) {
