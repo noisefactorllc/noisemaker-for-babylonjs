@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { bootEngine } from '../vendor/engine.mjs'
-import { PATCHES } from '../vendor/upstream-shader-patches.mjs'
+import { PATCHES, applyUpstreamShaderPatches } from '../vendor/upstream-shader-patches.mjs'
 import { exportFatGraph } from '../src/compiler/index.js'
 
 test('every upstream shader patch targets a registered effect program and is applied at boot', async () => {
@@ -132,4 +132,16 @@ test('patched composite WGSL guards the psychedelic 2 blend mode on the Babylon 
   assert.ok(built && !built.unsupported, 'the composite WGSL repacks for Babylon')
   assert.ok(built.fragment.includes('} else if (uniforms.blendMode == 15) {'),
     'the Babylon fragment keeps the blendMode guard')
+})
+
+test('the composite WGSL patch replaces only its wgsl field and rejects drifted text', () => {
+  const patch = PATCHES.find(p => p.id === 'classicNoisedeck/composite' && p.program === 'composite' && p.field === 'wgsl')
+  assert.ok(patch, 'composite WGSL patch is registered')
+  const applied = { shaders: { composite: { glsl: 'pinned glsl', wgsl: patch.from } } }
+  applyUpstreamShaderPatches(patch.id, applied)
+  assert.equal(applied.shaders.composite.wgsl, patch.to)
+  assert.equal(applied.shaders.composite.glsl, 'pinned glsl')
+  const drifted = { shaders: { composite: { glsl: 'pinned glsl', wgsl: 'drifted wgsl text' } } }
+  assert.throws(() => applyUpstreamShaderPatches(patch.id, drifted), /\/wgsl: vendored shader text matches neither/)
+  assert.equal(drifted.shaders.composite.wgsl, 'drifted wgsl text')
 })

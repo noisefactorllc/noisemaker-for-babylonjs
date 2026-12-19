@@ -84,10 +84,6 @@
 // classicNoisedeck/effects; glyphMap detects the origin tile from image dimensions.
 // The runtime now supplies invFullResolution and aspectInv directly.
 //
-// Range 079f80d106..54fd20b945a4: fc1d4c0c2d guards the composite WGSL psychedelic 2
-// branch on blendMode == 15 so unlisted modes return black like the GLSL. The rest of
-// the range changes the WebGPU backend runtime only.
-//
 // Application is fail-closed per program: from -> to, no-op when already to, and a hard
 // error when the vendored shader text matches neither (the pin moved without this file
 // being updated, or the engine artifact drifted).
