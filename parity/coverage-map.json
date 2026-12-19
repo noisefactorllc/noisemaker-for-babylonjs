@@ -3,7 +3,7 @@
   "engine": {
     "version": "1.5.65",
     "build": "aa91bb43",
-    "coreBytes": 1328302,
+    "coreBytes": 1328441,
     "effectCount": 210
   },
   "effects": [
@@ -6441,7 +6441,7 @@
     "engine": {
       "version": "1.5.65",
       "build": "aa91bb43",
-      "coreBytes": 1328302,
+      "coreBytes": 1328441,
       "effectCount": 210
     }
   }

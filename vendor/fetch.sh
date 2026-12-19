@@ -76,6 +76,15 @@ if (!/^1\.0\.\d+$/.test(version)) {
     throw new Error("Babylon.js requires an effect graph.");
   }
   const sceneIR = null;`)
+    .replace('function getTagDefinition(tagId) {\n  return TAG_DEFINITIONS[tagId] || null;\n}',
+      'function getTagDefinition(tagId) {\n  return typeof tagId === "string" && Object.hasOwn(TAG_DEFINITIONS, tagId) ? TAG_DEFINITIONS[tagId] : null;\n}')
+    .replace('function getUniformCategory(spec) {\n  return spec?.ui?.category || DEFAULT_CATEGORY;\n}',
+      'function getUniformCategory(spec) {\n  const category = spec?.ui?.category;\n  return typeof category === "string" && category ? category : DEFAULT_CATEGORY;\n}')
+  for (const marker of ['Object.hasOwn(TAG_DEFINITIONS, tagId)', 'typeof category === "string" && category']) {
+    if (!source.includes(marker)) {
+      throw new Error('Verify the tag and category guards against the fetched Noisemaker core before using this version.')
+    }
+  }
 }
 writeFileSync(join(out, portCore), source)
 const hashes = { [portCore]: sha256(join(out, portCore)), [upstreamCore]: upstreamHash }
