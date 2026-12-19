@@ -13,11 +13,11 @@ test('every upstream shader patch targets a registered effect program and is app
     assert.ok(effect, `effect ${patch.id} is registered`)
     const shader = effect.shaders && effect.shaders[patch.program]
     const field = patch.field || 'glsl'
-    assert.ok(shader && typeof shader[field] === 'string', `${patch.id}/${patch.program} carries ${field} GLSL`)
+    assert.ok(shader && typeof shader[field] === 'string', `${patch.id}/${patch.program} carries ${field} text`)
     // bootEngine applies the patches fail-closed; after a successful boot the loaded
-    // GLSL must be exactly the patched (upstream) text, never the pinned engine's.
-    assert.equal(shader[field], patch.to, `${patch.id}/${patch.program} carries the patched GLSL`)
-    assert.notEqual(shader[field], patch.from, `${patch.id}/${patch.program} must not render the pre-sync GLSL`)
+    // shader stage must be exactly the patched (upstream) text, never the pinned engine's.
+    assert.equal(shader[field], patch.to, `${patch.id}/${patch.program} carries the patched ${field} text`)
+    assert.notEqual(shader[field], patch.from, `${patch.id}/${patch.program} must not carry the pre-sync ${field} text`)
   }
 })
 
@@ -117,4 +117,19 @@ test('patched GLSL reaches compiled fat graphs (heightmap3d terrain proportions)
     'compiled fat graph embeds the patched terrain occupancy helper')
   assert.ok(!sources.includes('ivec2 image = ivec2(column.x, volumeSize - 1 - column.y);'),
     'compiled fat graph no longer maps the image across the whole footprint')
+})
+
+test('patched composite WGSL guards the psychedelic 2 blend mode on the Babylon WebGPU path', async () => {
+  const fat = await exportFatGraph('search synth, classicNoisedeck\nnoise(seed: 1).write(o0)\nnoise(seed: 2).composite(tex: o0, blendMode: 43).write(o1)\nrender(o1)')
+  const pass = fat.passes.find(p => p.effectFunc === 'composite')
+  const spec = fat.programs[pass.program]
+  assert.ok(spec.wgsl.includes('} else if (blendMode == 15) {'),
+    'compiled fat graph embeds the guarded composite WGSL branch')
+  assert.ok(!spec.wgsl.includes('// psychedelic 2 (blendMode == 15)'),
+    'compiled fat graph does not carry the pre-sync composite WGSL comment')
+  const { buildBabylonWGSLFragment } = await import('../src/runtime/wgslPrograms.js')
+  const built = buildBabylonWGSLFragment(spec.wgsl, spec.uniformLayout)
+  assert.ok(built && !built.unsupported, 'the composite WGSL repacks for Babylon')
+  assert.ok(built.fragment.includes('} else if (uniforms.blendMode == 15) {'),
+    'the Babylon fragment keeps the blendMode guard')
 })
