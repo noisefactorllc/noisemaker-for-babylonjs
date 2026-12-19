@@ -32,6 +32,12 @@ import { FrameExportQueue } from './frameExport.js'
 // past this budget bounds GPU-process memory for any direct caller.
 const OFF_FRAME_UPLOAD_DRAIN_BYTES = 64 * 1024 * 1024
 
+// Packed uniform types the reference writes as integers (Backend.SIGNED_UNIFORM /
+// UNSIGNED_UNIFORM): every other type packs as little-endian f32.
+const SIGNED_UNIFORM_TYPE = /^(?:int|i32|ivec[234]|vec[234](?:i|<i32>))$/
+const UNSIGNED_UNIFORM_TYPE = /^(?:uint|u32|uvec[234]|vec[234](?:u|<u32>))$/
+const MAT3_UNIFORM_TYPE = /^(?:mat3|mat3x3|mat3x3f|mat3x3<f32>)$/
+
 // Minimal fullscreen vertex. We supply our OWN (instead of Babylon's default "postprocess"
 // vertex) because that one declares `uniform vec2 scale;`, which collides with effects that
 // have their own `scale` uniform ("Types of uniform 'scale' differ between VERTEX and FRAGMENT
@@ -1602,7 +1608,9 @@ export class BabylonBackend {
         maxEnd = Math.max(maxEnd, entry.offset + this._byteEntryBytes(entry))
       }
     }
-    return Math.max(maxSlot >= 0 ? (maxSlot + 1) * 16 : 0, maxEnd)
+    // A byte layout rounds its extent up to a 16-byte boundary (webgl2.getPackedUniformLayoutSize
+    // → Backend._byteLayoutSize); slot layouts already end on one.
+    return Math.max(maxSlot >= 0 ? (maxSlot + 1) * 16 : 0, maxEnd > 0 ? Math.ceil(maxEnd / 16) * 16 : 0)
   }
 
   _byteEntryBytes (entry) {
@@ -1653,8 +1661,8 @@ export class BabylonBackend {
       const numeric = typeof rawValue === 'boolean' ? (rawValue ? 1 : 0) : rawValue
       if (typeof numeric !== 'number' || !Number.isFinite(numeric)) return
       const type = String(entryType || '').toLowerCase()
-      if (type.startsWith('i') || type === 'int') view.setInt32(offset, Math.round(numeric), true)
-      else if (type.startsWith('u') || type === 'uint') view.setUint32(offset, Math.round(numeric), true)
+      if (SIGNED_UNIFORM_TYPE.test(type)) view.setInt32(offset, Math.round(numeric), true)
+      else if (UNSIGNED_UNIFORM_TYPE.test(type)) view.setUint32(offset, Math.round(numeric), true)
       else view.setFloat32(offset, numeric, true)
     }
     for (const entry of entries) {
@@ -1662,11 +1670,19 @@ export class BabylonBackend {
       const value = this._resolveBlockAlias(entry.name, uniforms)
       if (value === undefined || value === null) continue
       if (this._isByteLayoutEntry(entry)) {
-        if (this._isVectorValue(value)) {
-          const capacity = Math.min(value.length, Math.floor(this._byteEntryBytes(entry) / 4))
-          for (let i = 0; i < capacity; i++) writePacked(entry.offset + i * 4, value[i], entry.type)
-        } else {
-          writePacked(entry.offset, value, entry.type)
+        // Same capacity rules as Backend._writeByteUniforms: an entry's declared components cap
+        // the write, a mat3 stored in 12 slots pads each column, and a non-vector value fills
+        // only the entry's first component.
+        const vector = this._isVectorValue(value)
+        if (!vector && typeof value !== 'number' && typeof value !== 'boolean') continue
+        const capacity = Math.floor(this._byteEntryBytes(entry) / 4)
+        const components = Number.isFinite(entry.components) && entry.components > 0 ? entry.components : capacity
+        const count = Math.min(components, capacity, vector ? value.length : 1)
+        const type = String(entry.type || '').toLowerCase()
+        const padColumns = vector && value.length === 9 && capacity === 12 && MAT3_UNIFORM_TYPE.test(type)
+        for (let i = 0; i < count; i++) {
+          const at = entry.offset + (padColumns ? i + Math.floor(i / 3) : i) * 4
+          writePacked(at, vector ? value[i] : value, entry.type)
         }
         continue
       }

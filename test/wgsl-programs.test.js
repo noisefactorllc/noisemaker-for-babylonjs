@@ -115,6 +115,46 @@ test('buildBabylonWGSLFragment repacks a named struct buffer that is not named u
   assert.ok(!built.fragment.includes('$'), 'no stray replacement token remains')
 })
 
+test('buildBabylonWGSLFragment ignores comments when it scans struct fields', () => {
+  // A comment may mention braces, an `array<...>` field, or a field that does not
+  // exist. The struct scan runs on the comment-blanked source, so none of it reaches
+  // the layout and none of it truncates the declaration (upstream webgpu.js strips
+  // WGSL comments before it parses a struct byte layout).
+  const raw = `struct Params {
+    // (gain, bias) pairs stay in this slot: { x: gain, y: bias }
+    gain: f32,
+    // shadow: array<vec4<f32>, 4>,  -- commented-out field, not part of the block
+    bias: f32,
+}
+@group(0) @binding(0) var<uniform> params: Params;
+@fragment fn main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    return vec4<f32>(params.gain, params.bias, 0.0, 1.0);
+}
+`
+  const built = buildBabylonWGSLFragment(raw, null)
+  assert.ok(built && !built.unsupported, 'transform succeeds')
+  assert.ok(built.fragment.includes('uniform gain: f32;'))
+  assert.ok(built.fragment.includes('uniform bias: f32;'))
+  assert.ok(!built.fragment.includes('shadow'), 'a commented-out field declares nothing')
+  assert.ok(!built.fragment.includes('struct Params'), 'the declaration is removed whole')
+  assert.ok(!built.fragment.includes('params.gain'), 'accesses go through the repacked names')
+})
+
+test('buildBabylonWGSLFragment ignores a commented-out fragment entry', () => {
+  // The entry scan runs on the comment-blanked source, so a comment that mentions
+  // `@fragment fn ...` cannot capture the rewrite from the real entry point.
+  const raw = `// @fragment fn oldEntry(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> { return vec4<f32>(0.0); }
+/* @fragment fn alsoOld(position: vec4<f32>) -> @location(0) vec4<f32> { return vec4<f32>(1.0); } */
+@fragment fn realEntry(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
+    return vec4<f32>(position.xy, 0.0, 1.0);
+}
+`
+  const built = buildBabylonWGSLFragment(raw, null)
+  assert.ok(built && !built.unsupported, 'transform succeeds')
+  assert.ok(built.fragment.includes('fragmentInputs.position.xy'))
+  assert.equal(built.fragment.match(/fn main\(input: FragmentInputs\)/g).length, 1)
+})
+
 test('buildBabylonWGSLFragment strips a generic-typed scalar uniform buffer (the composite shader shape)', () => {
   // classicNoisedeck/composite declares `var<uniform> inputColor : vec3<f32>;` —
   // the buffer type carries a generic parameter, so a bare-word type match would

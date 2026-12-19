@@ -50,6 +50,73 @@ function uniformNameForAccess (layout, slot, swizzle) {
   return null
 }
 
+// ---- comment-blanked scans --------------------------------------------------
+// Blank every WGSL line and (nested) block comment while keeping each character's
+// offset, so a comment can never close a struct body, hide a brace, or supply an
+// entry point to the scanners below (upstream webgpu.js stripWGSLComments). Newlines
+// survive so line-oriented scans still see the source's line structure, and the
+// original source stays the text that reaches the shader.
+function stripWgslComments (source) {
+  let out = ''
+  let blockDepth = 0
+  for (let i = 0; i < source.length;) {
+    const ch = source[i]
+    const next = source[i + 1]
+    if (blockDepth > 0) {
+      if (ch === '/' && next === '*') { out += '  '; blockDepth++; i += 2 }
+      else if (ch === '*' && next === '/') { out += '  '; blockDepth--; i += 2 }
+      else { out += ch === '\n' ? '\n' : ' '; i++ }
+    } else if (ch === '/' && next === '/') {
+      out += '  '
+      i += 2
+      while (i < source.length && source[i] !== '\n') { out += ' '; i++ }
+    } else if (ch === '/' && next === '*') {
+      out += '  '
+      blockDepth = 1
+      i += 2
+    } else {
+      out += ch
+      i++
+    }
+  }
+  return out
+}
+
+// Index of the character after the `)` that closes the `(` at openIndex, or -1.
+function skipBalancedParens (source, openIndex) {
+  if (source[openIndex] !== '(') return -1
+  let depth = 1
+  for (let i = openIndex + 1; i < source.length; i++) {
+    if (source[i] === '(') depth++
+    else if (source[i] === ')' && --depth === 0) return i + 1
+  }
+  return -1
+}
+
+// Every `struct <Name> { ... }` declaration, located by brace matching on the
+// comment-blanked source. The offsets index the original source as well, so a
+// caller can splice the declaration out of (or stash it from) the raw text.
+function structRanges (source) {
+  const clean = stripWgslComments(source)
+  const ranges = []
+  const head = /\bstruct\s+([A-Za-z_]\w*)\s*\{/g
+  let match
+  while ((match = head.exec(clean)) !== null) {
+    const bodyStart = match.index + match[0].length
+    let depth = 1
+    let i = bodyStart
+    while (i < clean.length && depth > 0) {
+      if (clean[i] === '{') depth++
+      else if (clean[i] === '}') depth--
+      i++
+    }
+    if (depth !== 0) break
+    ranges.push({ name: match[1], start: match.index, end: i, bodyStart, bodyEnd: i - 1 })
+    head.lastIndex = i
+  }
+  return ranges
+}
+
 // Remove every raw uniform-buffer and sampler declaration plus the @group/@binding
 // decorations: Babylon's processor assigns its own bindings, and duplicate attributes
 // are a WGSL error. Uniform buffers ship in two shapes — a packed struct block
@@ -63,10 +130,15 @@ function stripRawBindings (source) {
   const bufferTypes = new Set()
   for (const m of source.matchAll(/var<uniform>\s*[A-Za-z_]\w*\s*:\s*([A-Za-z_]\w*)\s*;/g)) bufferTypes.add(m[1])
   let out = source
-  for (const name of bufferTypes) {
-    out = out.replace(new RegExp(`struct\\s+${name}\\s*\\{[^{}]*\\}\\s*;?`, 'g'), '')
+  // A declaration's span comes from the comment-blanked scan, so a comment inside the
+  // body cannot end the struct early and leave a brace behind for Babylon to reject.
+  const doomed = structRanges(source).filter(range => bufferTypes.has(range.name) || range.name === 'Uniforms')
+  for (let i = doomed.length - 1; i >= 0; i--) {
+    let end = doomed[i].end
+    while (end < out.length && /\s/.test(out[end])) end++
+    if (out[end] === ';') end++
+    out = out.slice(0, doomed[i].start) + out.slice(end)
   }
-  out = out.replace(/struct\s+Uniforms\s*\{[^{}]*\}\s*;?/g, '')
   // The buffer's type may be a named struct or a generic type (`vec3<f32>` in the
   // composite shader): match up to the terminating semicolon, not just a bare word.
   out = out.replace(/(?:@(?:group|binding)\s*\(\s*\w+\s*\)\s*)*var<uniform>\s*\w+\s*:\s*[^;\n]+;/g, '')
@@ -82,17 +154,20 @@ function stripRawBindings (source) {
 // declaration into an automatic uniform buffer exposed as the module var `uniforms`,
 // so the repack names each accessed value through that surface.
 
-// Parse the field table of every `struct <Name> { ... }` block (same-line fields).
+// Parse the field table of every `struct <Name> { ... }` block. The body comes from the
+// comment-blanked scan, so a commented-out field never enters the table and a comment
+// that mentions a brace or `array<...>` never truncates it.
 function parseStructFields (source) {
   const structs = new Map()
-  for (const s of source.matchAll(/struct\s+(\w+)\s*\{([^{}]*)\}/g)) {
+  const clean = stripWgslComments(source)
+  for (const range of structRanges(source)) {
     const fields = {}
-    for (const line of s[2].split('\n')) {
-      const text = line.replace(/\/\/.*$/, '').trim().replace(/[,;]$/, '')
+    for (const line of clean.slice(range.bodyStart, range.bodyEnd).split('\n')) {
+      const text = line.trim().replace(/[,;]$/, '')
       const field = /^([A-Za-z_]\w*)\s*:\s*(.+)$/.exec(text)
       if (field) fields[field[1]] = field[2].trim()
     }
-    if (Object.keys(fields).length) structs.set(s[1], fields)
+    if (Object.keys(fields).length) structs.set(range.name, fields)
   }
   return structs
 }
@@ -135,12 +210,17 @@ function repackNamedUniforms (source, buffers, structs) {
   const declarations = []
   const setterTypes = {}
   const uniformNames = []
-  const code = source.replace(/^\s*\/\/.*$/gm, '')
+  // Field accesses are read from the comment-blanked source: a comment that names a
+  // field is documentation, not an access, and must not add a declaration.
+  const code = stripWgslComments(source)
   const stash = []
-  let out = source.replace(/struct\s+\w+\s*\{[^{}]*\}/g, m => {
-    stash.push(m)
-    return `\u0000${stash.length - 1}\u0000`
-  })
+  let out = source
+  const ranges = structRanges(source)
+  for (let i = ranges.length - 1; i >= 0; i--) {
+    const range = ranges[i]
+    stash[i] = source.slice(range.start, range.end)
+    out = out.slice(0, range.start) + `\u0000${i}\u0000` + out.slice(range.end)
+  }
   let unresolved = false
   for (const buf of buffers) {
     const fields = structs.get(buf.type)
@@ -238,22 +318,43 @@ export function extractPackedLayout (source) {
 // functions outside the entry body keep their own returns.
 function rewriteFragmentEntry (source) {
   // The entry function name varies across bundles (`main`, `fragmentMain`); the
-  // entry is whichever function the @fragment attribute decorates.
-  const head = /@fragment\s*fn\s+[A-Za-z_]\w*\s*\(/g
-  const match = head.exec(source)
-  if (!match) return null
-  // Scan the parameter list (it nests: @builtin(position)) to its closing paren.
-  let i = match.index + match[0].length
-  const paramStart = i
-  let parenDepth = 1
-  while (i < source.length && parenDepth > 0) {
-    const ch = source[i]
-    if (ch === '(') parenDepth++
-    else if (ch === ')') parenDepth--
-    i++
+  // entry is whichever function the @fragment attribute decorates, after any
+  // further attributes (`@fragment @invariant fn ...`). Locating and balancing run
+  // on the comment-blanked source, so a comment cannot pose as an entry point or
+  // unbalance the parameter and body scans; the body text spliced into the output
+  // is the original source.
+  const clean = stripWgslComments(source)
+  const head = /@fragment\b/g
+  let match = head.exec(clean)
+  let entryIndex = -1
+  let parenAt = -1
+  while (match) {
+    let pos = match.index + match[0].length
+    let ok = true
+    for (;;) {
+      while (pos < clean.length && /\s/.test(clean[pos])) pos++
+      if (clean[pos] !== '@') break
+      pos++
+      while (pos < clean.length && /\w/.test(clean[pos])) pos++
+      while (pos < clean.length && /\s/.test(clean[pos])) pos++
+      if (clean[pos] === '(') {
+        const end = skipBalancedParens(clean, pos)
+        if (end < 0) { ok = false; break }
+        pos = end
+      }
+    }
+    const signature = ok ? /^fn\s+[A-Za-z_]\w*\s*(?=\()/.exec(clean.slice(pos)) : null
+    if (signature) {
+      entryIndex = match.index
+      parenAt = pos + signature[0].length
+      break
+    }
+    match = head.exec(clean)
   }
-  if (parenDepth !== 0) return null
-  const params = source.slice(paramStart, i - 1)
+  if (entryIndex < 0) return null
+  const paramsEnd = skipBalancedParens(clean, parenAt)
+  if (paramsEnd < 0) return null
+  const params = clean.slice(parenAt + 1, paramsEnd - 1)
   // Per parameter: an @builtin(position) parameter carries the fragment position
   // (any name); an unannotated struct parameter (e.g. `in: FragmentInput`) carries
   // the varyings. Map each to its Babylon-dialect name.
@@ -267,13 +368,14 @@ function rewriteFragmentEntry (source) {
   }
   // From the closing paren, skip the return type to the entry body's opening brace,
   // then brace-match that body so helper functions keep their own returns.
-  while (i < source.length && source[i] !== '{') i++
-  if (i >= source.length) return null
+  let i = paramsEnd
+  while (i < clean.length && clean[i] !== '{') i++
+  if (i >= clean.length) return null
   const bodyStart = i + 1
   let depth = 1
   i = bodyStart
-  while (i < source.length && depth > 0) {
-    const ch = source[i]
+  while (i < clean.length && depth > 0) {
+    const ch = clean[i]
     if (ch === '{') depth++
     else if (ch === '}') depth--
     i++
@@ -288,7 +390,7 @@ function rewriteFragmentEntry (source) {
     converted = converted.replace(new RegExp(`(?<![\\w.])${structParamName}(?![\\w])`, 'g'), 'input')
   }
   converted = converted.replace(/return\s+([^;]+);/g, 'fragmentOutputs.color = $1; return fragmentOutputs;')
-  return source.slice(0, match.index) +
+  return source.slice(0, entryIndex) +
     '@fragment\nfn main(input: FragmentInputs) -> FragmentOutputs {' +
     converted + source.slice(i - 1)
 }

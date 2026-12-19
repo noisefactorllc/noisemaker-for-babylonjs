@@ -75,6 +75,59 @@ test('_packUniformsWithLayout packs byte-offset and slot entries with TypedArray
   assert.equal(view.getFloat32(36, true), 0.25)
 })
 
+test('_packUniformsWithLayout caps a byte entry at its declared components and pads mat3 columns', () => {
+  const backend = makeBackend()
+  const data = backend._packUniformsWithLayout(
+    {
+      basis: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      pair: new Float32Array([0.5, 0.75, 0.25, 0.125])
+    },
+    [
+      { name: 'basis', offset: 0, type: 'mat3x3<f32>', size: 48 },
+      { name: 'pair', offset: 48, type: 'f32', components: 2, size: 16 }
+    ]
+  )
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  // std140 mat3: each column starts on a 16-byte boundary, so the third column
+  // starts at 32 and the last eight bytes of the block stay zero.
+  const basis = [0, 4, 8, 16, 20, 24, 32, 36, 40].map(at => view.getFloat32(at, true))
+  assert.deepEqual(basis, [1, 2, 3, 4, 5, 6, 7, 8, 9])
+  assert.equal(view.getFloat32(12, true), 0)
+  assert.equal(view.getFloat32(44, true), 0)
+  // A declared component count caps the write: only the first two components land.
+  assert.equal(view.getFloat32(48, true), 0.5)
+  assert.equal(view.getFloat32(52, true), 0.75)
+  assert.equal(view.getFloat32(56, true), 0)
+})
+
+test('_packUniformsWithLayout writes integer-typed vector entries as integers', () => {
+  const backend = makeBackend()
+  const data = backend._packUniformsWithLayout(
+    { cell: new Float32Array([2.4, -3.6]), flags: [1.5, 2.5] },
+    [
+      { name: 'cell', offset: 0, type: 'vec2<i32>', components: 2, size: 8 },
+      { name: 'flags', offset: 8, type: 'uvec2', components: 2, size: 8 }
+    ]
+  )
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  assert.equal(view.getInt32(0, true), 2)
+  assert.equal(view.getInt32(4, true), -4)
+  assert.equal(view.getUint32(8, true), 2)
+  assert.equal(view.getUint32(12, true), 3)
+})
+
+test('_packUniformsWithLayout rounds a byte layout to a 16-byte block', () => {
+  const backend = makeBackend()
+  const data = backend._packUniformsWithLayout(
+    { weights: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] },
+    [{ name: 'weights', offset: 0, type: 'f32', size: 40 }]
+  )
+  assert.equal(data.byteLength, 48)
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
+  assert.equal(view.getFloat32(36, true), 10)
+  assert.equal(view.getFloat32(40, true), 0)
+})
+
 test('_normalizeLayout preserves byte-offset entries', () => {
   const backend = makeBackend()
   assert.deepEqual(
