@@ -39,6 +39,9 @@ const FULLSCREEN_VS = '#version 300 es\nprecision highp float;\nin vec2 position
 // std140 component offsets inside a 16-byte slot (webgl2.js PACKED_COMPONENT_OFFSET).
 const PACKED_COMPONENT_OFFSET = { x: 0, y: 4, z: 8, w: 12 }
 
+const SIGNED_UNIFORM = /^(?:int|i32|ivec[234]|vec[234](?:i|<i32>))$/
+const UNSIGNED_UNIFORM = /^(?:uint|u32|uvec[234]|vec[234](?:u|<u32>))$/
+
 // One structured diagnostic union for backend shader/compiler failures (port of the
 // reference backends' diagnostics.js): every compile/link/missing-source
 // failure surfaces as a real `Error` carrying the legacy machine `code`, the
@@ -1087,17 +1090,40 @@ export class BabylonBackend {
     const gl = this.gl
     if (typeof f === 'number') return f
     const m = {
-      zero: gl.ZERO, one: gl.ONE, ZERO: gl.ZERO, ONE: gl.ONE,
-      src: gl.SRC_COLOR, 'src-color': gl.SRC_COLOR, SRC_COLOR: gl.SRC_COLOR,
-      'one-minus-src': gl.ONE_MINUS_SRC_COLOR, ONE_MINUS_SRC_COLOR: gl.ONE_MINUS_SRC_COLOR,
-      dst: gl.DST_COLOR, 'dst-color': gl.DST_COLOR, DST_COLOR: gl.DST_COLOR,
-      'one-minus-dst': gl.ONE_MINUS_DST_COLOR, ONE_MINUS_DST_COLOR: gl.ONE_MINUS_DST_COLOR,
-      'src-alpha': gl.SRC_ALPHA, SRC_ALPHA: gl.SRC_ALPHA,
-      'one-minus-src-alpha': gl.ONE_MINUS_SRC_ALPHA, ONE_MINUS_SRC_ALPHA: gl.ONE_MINUS_SRC_ALPHA,
-      'dst-alpha': gl.DST_ALPHA, DST_ALPHA: gl.DST_ALPHA,
-      'one-minus-dst-alpha': gl.ONE_MINUS_DST_ALPHA, ONE_MINUS_DST_ALPHA: gl.ONE_MINUS_DST_ALPHA
+      ZERO: gl.ZERO,
+      ONE: gl.ONE,
+      SRC_COLOR: gl.SRC_COLOR,
+      ONE_MINUS_SRC_COLOR: gl.ONE_MINUS_SRC_COLOR,
+      DST_COLOR: gl.DST_COLOR,
+      ONE_MINUS_DST_COLOR: gl.ONE_MINUS_DST_COLOR,
+      SRC_ALPHA: gl.SRC_ALPHA,
+      ONE_MINUS_SRC_ALPHA: gl.ONE_MINUS_SRC_ALPHA,
+      DST_ALPHA: gl.DST_ALPHA,
+      ONE_MINUS_DST_ALPHA: gl.ONE_MINUS_DST_ALPHA,
+      CONSTANT_COLOR: gl.CONSTANT_COLOR,
+      ONE_MINUS_CONSTANT_COLOR: gl.ONE_MINUS_CONSTANT_COLOR,
+      CONSTANT_ALPHA: gl.CONSTANT_ALPHA,
+      ONE_MINUS_CONSTANT_ALPHA: gl.ONE_MINUS_CONSTANT_ALPHA,
+      SRC_ALPHA_SATURATE: gl.SRC_ALPHA_SATURATE,
+      zero: gl.ZERO,
+      one: gl.ONE,
+      src: gl.SRC_COLOR,
+      'src-color': gl.SRC_COLOR,
+      'one-minus-src': gl.ONE_MINUS_SRC_COLOR,
+      dst: gl.DST_COLOR,
+      'dst-color': gl.DST_COLOR,
+      'one-minus-dst': gl.ONE_MINUS_DST_COLOR,
+      'src-alpha': gl.SRC_ALPHA,
+      'one-minus-src-alpha': gl.ONE_MINUS_SRC_ALPHA,
+      'dst-alpha': gl.DST_ALPHA,
+      'one-minus-dst-alpha': gl.ONE_MINUS_DST_ALPHA,
+      'constant-color': gl.CONSTANT_COLOR,
+      'one-minus-constant-color': gl.ONE_MINUS_CONSTANT_COLOR,
+      'constant-alpha': gl.CONSTANT_ALPHA,
+      'one-minus-constant-alpha': gl.ONE_MINUS_CONSTANT_ALPHA,
+      'src-alpha-saturate': gl.SRC_ALPHA_SATURATE
     }
-    return m[f] ?? gl.ONE
+    return (typeof f === 'string' && Object.hasOwn(m, f)) ? m[f] : gl.ONE
   }
 
   // count: number, or 'auto'/'screen'/'input' → texel count of the agent state texture (xyzTex).
@@ -1421,8 +1447,14 @@ export class BabylonBackend {
     return blocks
   }
 
+  _isByteLayout (layout) {
+    return !Array.isArray(layout) && layout !== null && typeof layout === 'object' &&
+      layout.type === 'byte' && Array.isArray(layout.layout)
+  }
+
   _normalizeLayout (layout) {
     if (Array.isArray(layout)) return layout
+    if (this._isByteLayout(layout)) return layout.layout
     const out = []
     for (const [name, spec] of Object.entries(layout || {})) {
       out.push({
@@ -1447,22 +1479,37 @@ export class BabylonBackend {
     return !this._isPackedSlot(entry.slot) && Number.isSafeInteger(entry.offset) && entry.offset >= 0
   }
 
+  _byteTypeWidth (type) {
+    if (typeof type !== 'string') return 0
+    const vector = /^(?:[iu]?vec)([234])(?:[fiu]|<[fiu]32>)?$/.exec(type)
+    if (vector) return Number(vector[1])
+    if (type === 'f32' || type === 'float' || type === 'i32' || type === 'int' ||
+      type === 'u32' || type === 'uint' || type === 'bool') return 1
+    return 0
+  }
+
+  _byteEntryField (entry) {
+    if (!Object.hasOwn(entry, 'size') || entry.size === undefined) return { kind: 'omitted', capacity: null }
+    const size = entry.size
+    if (typeof size !== 'number' || !Number.isSafeInteger(size) || size < 0) return { kind: 'invalid', capacity: null }
+    return { kind: 'declared', size, capacity: Math.floor(size / 4) }
+  }
+
   // Element count of a byte entry: an explicit positive `components`, else the width its GLSL
   // type names, else one scalar.
   _byteEntryComponents (entry) {
     if (Number.isInteger(entry.components) && entry.components > 0) return entry.components
-    const type = typeof entry.type === 'string' ? entry.type : ''
-    const vector = /^[iu]?vec([234])/.exec(type)
-    if (vector) return Number(vector[1])
-    if (type === 'mat3' || type === 'mat3x3') return 9
-    if (type === 'mat4' || type === 'mat4x4') return 16
-    return 1
+    return this._byteTypeWidth(entry.type) || 1
   }
 
   // Byte width of a normalized layout: slot entries take one 16-byte slot each, byte entries
   // take offset + size (size from the entry, else from its component count).
   _layoutSize (layoutArray) {
     let size = 0
+    const structSize = Number.isSafeInteger(layoutArray?.structSize) && layoutArray.structSize > 0
+      ? layoutArray.structSize
+      : 0
+    if (structSize) size = structSize
     for (const entry of layoutArray) {
       if (!entry || typeof entry !== 'object') continue
       if (this._isPackedSlot(entry.slot)) {
@@ -1470,12 +1517,12 @@ export class BabylonBackend {
         continue
       }
       if (!this._isByteEntry(entry)) continue
-      const entrySize = Number.isSafeInteger(entry.size) && entry.size > 0
-        ? entry.size
-        : this._byteEntryComponents(entry) * 4
+      const field = this._byteEntryField(entry)
+      if (field.kind === 'invalid') continue
+      const entrySize = field.kind === 'declared' ? field.size : this._byteEntryComponents(entry) * 4
       size = Math.max(size, entry.offset + entrySize)
     }
-    return Math.ceil(size / 16) * 16
+    return Math.max(16, Math.ceil(size / 16) * 16)
   }
 
   // pass.uniforms override state.globalUniforms (same precedence as webgl2.bindUniformBlocks).
@@ -1501,7 +1548,8 @@ export class BabylonBackend {
   // std140 pack: a slot entry's first component lands at slot*16 + componentOffset, a byte
   // entry's value lands at its own byte offset, consecutive floats follow (little-endian).
   // Byte-for-byte identical to webgl2.packUniformsWithLayout for both layout shapes.
-  _packUniformsWithLayout (uniforms, layoutArray, minSize = 0) {
+  _packUniformsWithLayout (uniforms, layout, minSize = 0) {
+    const layoutArray = Array.isArray(layout) ? layout : this._normalizeLayout(layout)
     const bufferSize = Math.max(minSize, this._layoutSize(layoutArray))
     if (!this._packedBuffer || bufferSize > this._packedBuffer.byteLength) {
       this._packedBuffer = new ArrayBuffer(bufferSize)
@@ -1510,24 +1558,21 @@ export class BabylonBackend {
     }
     const view = this._packedView
     this._packedBytes.fill(0, 0, bufferSize)
-    const writePacked = (offset, rawVal, entryType) => {
-      if (offset < 0 || offset + 4 > bufferSize) return
-      if (entryType === 'int' || entryType === 'i32') {
+    const writeWord = (offset, rawVal, kind) => {
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset + 4 > bufferSize) return
+      if (kind === 'int') {
         view.setInt32(offset, roundDiscreteIntForUpload(rawVal), true)
-      } else if (entryType === 'uint' || entryType === 'u32') {
+      } else if (kind === 'uint') {
         view.setUint32(offset, roundDiscreteIntForUpload(rawVal, { unsigned: true }), true)
-      } else {
+      } else if (typeof rawVal === 'number' || typeof rawVal === 'boolean') {
         const numeric = typeof rawVal === 'boolean' ? (rawVal ? 1.0 : 0.0) : rawVal
         view.setFloat32(offset, numeric, true)
       }
     }
-    // Write `count` components of `value` from `offset`, skipping non-numeric elements.
-    const writeComponents = (offset, value, count, entryType, vector) => {
-      for (let i = 0; i < count; i++) {
-        if (vector && Array.isArray(value) && !Object.hasOwn(value, i)) continue
-        const raw = vector ? value[i] : value
-        if (typeof raw === 'number' || typeof raw === 'boolean') writePacked(offset + i * 4, raw, entryType)
-      }
+    const slotKind = (type) => {
+      if (type === 'int' || type === 'i32') return 'int'
+      if (type === 'uint' || type === 'u32') return 'uint'
+      return 'float'
     }
     for (const entry of layoutArray) {
       if (!entry || typeof entry !== 'object') continue
@@ -1541,19 +1586,43 @@ export class BabylonBackend {
         const compOffset = PACKED_COMPONENT_OFFSET[comp[0]]
         if (compOffset === undefined || compOffset + comp.length * 4 > 16) continue
         const offset = entry.slot * 16 + compOffset
+        const kind = slotKind(entry.type)
         if (comp.length === 1) {
-          if (scalar) writePacked(offset, value, entry.type)
-          else if (vector) writeComponents(offset, value, 1, entry.type, true)
-        } else if (vector) {
-          writeComponents(offset, value, Math.min(value.length, comp.length), entry.type, true)
+          if (scalar) writeWord(offset, value, kind)
+          else if (vector) writeWord(offset, value[0], kind)
+          continue
+        }
+        if (vector) {
+          const count = Math.min(value.length, comp.length)
+          for (let i = 0; i < count; i++) {
+            if (Array.isArray(value) && !Object.hasOwn(value, i)) continue
+            writeWord(offset + i * 4, value[i], kind)
+          }
         } else if (scalar) {
-          writePacked(offset, value, entry.type)
+          writeWord(offset, value, kind)
         }
         continue
       }
       if (!this._isByteEntry(entry)) continue
-      const byteComponents = vector ? Math.min(value.length, this._byteEntryComponents(entry)) : 1
-      writeComponents(entry.offset, value, byteComponents, entry.type, vector)
+      const field = this._byteEntryField(entry)
+      if (field.kind === 'invalid') continue
+      const type = entry.type
+      const width = this._byteTypeWidth(type)
+      const capacity = field.kind === 'declared'
+        ? field.capacity
+        : (width || (vector ? value.length : 1))
+      const components = Number.isInteger(entry.components) && entry.components > 0
+        ? entry.components
+        : (width || capacity)
+      const count = Math.min(components, capacity, vector ? value.length : 1)
+      const padColumns = vector && value.length <= 9 && field.kind === 'declared' && capacity >= 12 &&
+        (type === 'mat3' || type === 'mat3x3' || type === 'mat3x3f' || type === 'mat3x3<f32>')
+      const kind = SIGNED_UNIFORM.test(type) ? 'int' : UNSIGNED_UNIFORM.test(type) ? 'uint' : 'float'
+      for (let i = 0; i < count; i++) {
+        if (vector && Array.isArray(value) && !Object.hasOwn(value, i)) continue
+        const raw = vector ? value[i] : value
+        writeWord(entry.offset + (padColumns ? i + Math.floor(i / 3) : i) * 4, raw, kind)
+      }
     }
     return this._packedBytes.subarray(0, bufferSize)
   }

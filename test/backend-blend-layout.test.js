@@ -18,6 +18,9 @@ const GL = {
   DST_COLOR: 0x0306, ONE_MINUS_DST_COLOR: 0x0307,
   SRC_ALPHA: 0x0302, ONE_MINUS_SRC_ALPHA: 0x0303,
   DST_ALPHA: 0x0304, ONE_MINUS_DST_ALPHA: 0x0305,
+  SRC_ALPHA_SATURATE: 0x0308,
+  CONSTANT_COLOR: 0x8001, ONE_MINUS_CONSTANT_COLOR: 0x8002,
+  CONSTANT_ALPHA: 0x8003, ONE_MINUS_CONSTANT_ALPHA: 0x8004,
   FUNC_ADD: 0x8006,
   DEPTH_TEST: 0x0b71, CULL_FACE: 0x0b44, FRONT: 0x0404, BACK: 0x0405, CCW: 0x0901,
   LESS: 0x0201, DEPTH_BUFFER_BIT: 0x0100, BLEND: 0x0be2, TRIANGLES: 0x0004
@@ -35,6 +38,14 @@ function readFloats (bytes) {
   const out = []
   for (let at = 0; at + 4 <= bytes.byteLength; at += 4) out.push(view.getFloat32(at, true))
   return out
+}
+
+function readInt32s (bytes) {
+  return Array.from(new Int32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4))
+}
+
+function readUint32s (bytes) {
+  return Array.from(new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4))
 }
 
 test('blend resolution: additive, premultiplied and combine pairs map to their Babylon preset', () => {
@@ -207,6 +218,85 @@ test('blend resolution: the Babylon presets configure the factors webgl2.js uses
 
   // The old mapping (ALPHA_ADD) scaled every deposit by its own source alpha.
   assert.deepEqual(applyMode(Constants.ALPHA_ADD), [GL.SRC_ALPHA, GL.ONE, GL.ZERO, GL.ONE])
+})
+
+test('UBO packing: an upstream byte layout object normalizes to its entries and packs', () => {
+  const backend = makeBackend()
+  const spec = { type: 'byte', layout: [{ name: 'v', offset: 0, size: 4, type: 'f32' }] }
+  const normalized = backend._normalizeLayout(spec)
+  assert.deepEqual(normalized, spec.layout, 'a byte layout normalizes to its entry list')
+
+  assert.deepEqual(readFloats(backend._packUniformsWithLayout({ v: 1.5 }, normalized, 16)), [1.5, 0, 0, 0])
+  assert.deepEqual(readFloats(backend._packUniformsWithLayout({ v: 1.5 }, spec, 16)), [1.5, 0, 0, 0],
+    'the byte layout object packs without normalizing it first')
+})
+
+test('UBO packing: integer byte entries write signed and unsigned words', () => {
+  const backend = makeBackend()
+  const signed = backend._packUniformsWithLayout({ v: new Int32Array([-2, 7]) }, [
+    { name: 'v', offset: 0, size: 8, type: 'ivec2' }
+  ], 16)
+  assert.deepEqual(readInt32s(signed).slice(0, 2), [-2, 7], 'an ivec2 entry writes int32 words')
+
+  const unsigned = backend._packUniformsWithLayout({ v: new Uint32Array([4294967294, 7]) }, [
+    { name: 'v', offset: 8, size: 8, type: 'uvec2' }
+  ], 32)
+  assert.deepEqual(readUint32s(unsigned).slice(2, 4), [4294967294, 7], 'a uvec2 entry writes uint32 words')
+})
+
+test('UBO packing: a declared size bounds the field and a mat3 keeps its column padding', () => {
+  const backend = makeBackend()
+  const mat3 = backend._packUniformsWithLayout({ m: new Float32Array([1, 2, 3, 4, 5, 6, 7, 8, 9]) }, [
+    { name: 'm', offset: 0, size: 48, type: 'mat3' }
+  ], 48)
+  assert.deepEqual(readFloats(mat3).slice(0, 12), [1, 2, 3, 0, 4, 5, 6, 0, 7, 8, 9, 0],
+    'a std140 mat3 pads each column to four words')
+
+  const padded = backend._packUniformsWithLayout({ m: new Float32Array([1, 2, 3, 0, 4, 5, 6, 0, 7, 8, 9, 0]) }, [
+    { name: 'm', offset: 0, size: 48, type: 'mat3' }
+  ], 48)
+  assert.deepEqual(readFloats(padded).slice(0, 12), [1, 2, 3, 0, 4, 5, 6, 0, 7, 8, 9, 0],
+    'a pre-padded mat3 keeps all twelve declared words')
+
+  const bounded = backend._packUniformsWithLayout({ c: [1, 2, 3] }, [
+    { name: 'c', offset: 0, size: 4, type: 'vec3' }
+  ], 16)
+  assert.deepEqual(readFloats(bounded).slice(0, 4), [1, 0, 0, 0], 'a size 4 vec3 field takes one word')
+})
+
+test('UBO packing: a zero or invalid declared size writes nothing and never overwrites a neighbor', () => {
+  const backend = makeBackend()
+  const zero = backend._packUniformsWithLayout({ v: [5, 6] }, [
+    { name: 'v', offset: 0, size: 0, type: 'vec2' }
+  ], 16)
+  assert.deepEqual(readFloats(zero).slice(0, 4), [0, 0, 0, 0], 'a zero capacity field takes no words')
+
+  const invalid = backend._packUniformsWithLayout({ bad: 9, ok: 7 }, [
+    { name: 'bad', offset: 0, size: 4.5, type: 'f32' },
+    { name: 'ok', offset: 16, size: 4, type: 'f32' }
+  ], 32)
+  assert.deepEqual(readFloats(invalid).slice(0, 4), [0, 0, 0, 0], 'an invalid size declaration writes nothing')
+  assert.equal(readFloats(invalid)[4], 7, 'the adjacent field keeps its own value')
+})
+
+test('blend resolution: custom factor pairs keep their raw GL factors', () => {
+  const backend = makeBackend()
+  const alphaState = {
+    enabled: [],
+    params: [],
+    setAlphaBlend (value) { this.enabled.push(value) },
+    setAlphaMode () {},
+    setAlphaBlendFunctionParameters (...args) { this.params.push(args) }
+  }
+  const engine = { _alphaMode: [0], alphaState, setAlphaMode () { throw new Error('a custom pair has no preset') } }
+  backend.engine = engine
+
+  backend._applyBlendMode(['SRC_ALPHA_SATURATE', 'ONE'])
+  assert.deepEqual(alphaState.params.at(-1), [GL.SRC_ALPHA_SATURATE, GL.ONE, GL.SRC_ALPHA_SATURATE, GL.ONE])
+
+  backend._applyBlendMode(['CONSTANT_ALPHA', 'ONE_MINUS_CONSTANT_ALPHA'])
+  assert.deepEqual(alphaState.params.at(-1),
+    [GL.CONSTANT_ALPHA, GL.ONE_MINUS_CONSTANT_ALPHA, GL.CONSTANT_ALPHA, GL.ONE_MINUS_CONSTANT_ALPHA])
 })
 
 test('_executeTriangles honors cullMode and clear', () => {
