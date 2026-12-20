@@ -36,6 +36,9 @@ import { roundDiscreteIntForUpload } from './discreteInt.js'
 // reference fullscreen triangle, and v_texCoord spans [0,1] identically.
 const FULLSCREEN_VS = '#version 300 es\nprecision highp float;\nin vec2 position;\nout vec2 v_texCoord;\nvoid main(){ v_texCoord = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }\n'
 
+// std140 component offsets inside a 16-byte slot (webgl2.js PACKED_COMPONENT_OFFSET).
+const PACKED_COMPONENT_OFFSET = { x: 0, y: 4, z: 8, w: 12 }
+
 // One structured diagnostic union for backend shader/compiler failures (port of the
 // reference backends' diagnostics.js): every compile/link/missing-source
 // failure surfaces as a real `Error` carrying the legacy machine `code`, the
@@ -934,7 +937,7 @@ export class BabylonBackend {
     const outputId = this._resolveOutputId(effectivePass.outputs?.color ?? Object.values(effectivePass.outputs || {})[0], state)
     const outRec = this.textures.get(outputId)
     if (!outRec) { console.warn(`[BabylonBackend] output texture not found: ${outputId} (pass ${effectivePass.id})`); this._recordMissingRenderTarget('fbo', outputId, effectivePass.id); return }
-    this.engine.setAlphaMode(this._resolveAlphaMode(effectivePass.blend))
+    this._applyBlendMode(effectivePass.blend)
     this._bindPass = effectivePass
     this._bindState = state
     if (outRec.mipmaps) {
@@ -1019,7 +1022,7 @@ export class BabylonBackend {
     // authored/resolved viewports are inert for texture passes (viewport overrides removed —
     // they rendered the ca3d volume simulate pass inset and broke pixel parity).
     gl.viewport(0, 0, viewportRec.width, viewportRec.height)
-    this.engine.setAlphaMode(this._resolveAlphaMode(pass.blend))
+    this._applyBlendMode(pass.blend)
     this._drawFullscreenInto(prog, pass, state)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     this.engine.setAlphaMode(Constants.ALPHA_DISABLE)
@@ -1126,8 +1129,17 @@ export class BabylonBackend {
     this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
     this._ensureDepthBuffer(outRec) // attach a DEPTH_COMPONENT24 renderbuffer to the bound FBO
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true)
-    gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW); gl.cullFace(gl.BACK)
-    gl.clear(gl.DEPTH_BUFFER_BIT)
+    // webgl2.js cull state: 'none' rasterizes two-sided, 'front' culls front faces, and
+    // 'back' (the default for a pass that states no cullMode) culls back faces at CCW winding.
+    const cullMode = pass.cullMode ?? 'back'
+    if (cullMode === 'none') {
+      gl.disable(gl.CULL_FACE)
+    } else {
+      gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW); gl.cullFace(cullMode === 'front' ? gl.FRONT : gl.BACK)
+    }
+    // Batched mesh passes set clear:false on every pass after the first and keep the depth
+    // written by the earlier draws of the same batch.
+    if (pass.clear !== false) gl.clear(gl.DEPTH_BUFFER_BIT)
     const effect = prog.wrapper.effect
     this.engine.enableEffect(prog.wrapper.drawWrapper)
     this._bindInputs(pass, prog, effect, state)
@@ -1264,16 +1276,27 @@ export class BabylonBackend {
     }
   }
 
+  // Array or numeric TypedArray (not DataView/BigInt views): a vector value, the way
+  // webgl2.js `_isUniformArray` treats it.
+  _isUniformVector (value) {
+    if (Array.isArray(value)) return true
+    if (!ArrayBuffer.isView(value) || value instanceof DataView) return false
+    if (typeof BigInt64Array !== 'undefined' && value instanceof BigInt64Array) return false
+    if (typeof BigUint64Array !== 'undefined' && value instanceof BigUint64Array) return false
+    return true
+  }
+
   _setUniform (effect, name, type, value, truncateInt = false) {
+    const vector = this._isUniformVector(value)
     switch (type) {
       case 'float':
-        effect.setFloat(name, Array.isArray(value) ? value[0] : value)
+        effect.setFloat(name, vector ? value[0] : value)
         break
       case 'int':
-        effect.setInt(name, roundDiscreteIntForUpload(value, { truncate: truncateInt }))
+        effect.setInt(name, roundDiscreteIntForUpload(vector ? value[0] : value, { truncate: truncateInt }))
         break
       case 'uint': {
-        const u = roundDiscreteIntForUpload(value, { truncate: truncateInt, unsigned: true })
+        const u = roundDiscreteIntForUpload(vector ? value[0] : value, { truncate: truncateInt, unsigned: true })
         if (typeof effect.setUInt === 'function') effect.setUInt(name, u)
         else effect.setInt(name, u)
         break
@@ -1281,7 +1304,7 @@ export class BabylonBackend {
       case 'ivec2':
       case 'uvec2': {
         const unsigned = type === 'uvec2'
-        const a = Array.isArray(value) ? value : [value, value]
+        const a = vector ? value : [value, value]
         const x = roundDiscreteIntForUpload(a[0] ?? 0, { truncate: truncateInt, unsigned })
         const y = roundDiscreteIntForUpload(a[1] ?? 0, { truncate: truncateInt, unsigned })
         if (typeof effect.setInt2 === 'function') effect.setInt2(name, x, y)
@@ -1291,7 +1314,7 @@ export class BabylonBackend {
       case 'ivec3':
       case 'uvec3': {
         const unsigned = type === 'uvec3'
-        const a = Array.isArray(value) ? value : [value, value, value]
+        const a = vector ? value : [value, value, value]
         const x = roundDiscreteIntForUpload(a[0] ?? 0, { truncate: truncateInt, unsigned })
         const y = roundDiscreteIntForUpload(a[1] ?? 0, { truncate: truncateInt, unsigned })
         const z = roundDiscreteIntForUpload(a[2] ?? 0, { truncate: truncateInt, unsigned })
@@ -1302,7 +1325,7 @@ export class BabylonBackend {
       case 'ivec4':
       case 'uvec4': {
         const unsigned = type === 'uvec4'
-        const a = Array.isArray(value) ? value : [value, value, value, value]
+        const a = vector ? value : [value, value, value, value]
         const x = roundDiscreteIntForUpload(a[0] ?? 0, { truncate: truncateInt, unsigned })
         const y = roundDiscreteIntForUpload(a[1] ?? 0, { truncate: truncateInt, unsigned })
         const z = roundDiscreteIntForUpload(a[2] ?? 0, { truncate: truncateInt, unsigned })
@@ -1312,20 +1335,20 @@ export class BabylonBackend {
         break
       }
       case 'bool':
-        effect.setBool(name, typeof value === 'boolean' ? value : !!Math.round(value))
+        effect.setBool(name, typeof value === 'boolean' ? value : !!Math.round(vector ? value[0] : value))
         break
       case 'vec2': {
-        const a = Array.isArray(value) ? value : [value, value]
+        const a = vector ? value : [value, value]
         effect.setFloat2(name, a[0] ?? 0, a[1] ?? 0)
         break
       }
       case 'vec3': {
-        const a = Array.isArray(value) ? value : [value, value, value]
+        const a = vector ? value : [value, value, value]
         effect.setFloat3(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0)
         break
       }
       case 'vec4': {
-        const a = Array.isArray(value) ? value : [value, value, value, value]
+        const a = vector ? value : [value, value, value, value]
         effect.setFloat4(name, a[0] ?? 0, a[1] ?? 0, a[2] ?? 0, a[3] ?? 1)
         break
       }
@@ -1342,7 +1365,7 @@ export class BabylonBackend {
           : Matrix.FromArray(value instanceof Float32Array ? value : Float32Array.from(value)))
         break
       default:
-        if (Array.isArray(value)) effect.setArray(name, value)
+        if (vector) effect.setArray(name, value)
         else effect.setFloat(name, value)
     }
   }
@@ -1378,9 +1401,7 @@ export class BabylonBackend {
     const count = gl.getProgramParameter(program, gl.ACTIVE_UNIFORM_BLOCKS)
     if (!count) return blocks
     const layoutArray = this._normalizeLayout(layout)
-    let maxSlot = 0
-    for (const e of layoutArray) maxSlot = Math.max(maxSlot, e.slot)
-    const layoutSize = (maxSlot + 1) * 16
+    const layoutSize = this._layoutSize(layoutArray)
     for (let i = 0; i < count; i++) {
       const name = gl.getActiveUniformBlockName(program, i)
       if (!name) continue
@@ -1404,9 +1425,57 @@ export class BabylonBackend {
     if (Array.isArray(layout)) return layout
     const out = []
     for (const [name, spec] of Object.entries(layout || {})) {
-      out.push({ name, slot: spec.slot, components: spec.components, type: spec.type })
+      out.push({
+        name,
+        slot: spec?.slot,
+        offset: spec?.offset,
+        size: spec?.size,
+        components: spec?.components,
+        type: spec?.type
+      })
     }
     return out
+  }
+
+  // A slot entry addresses a std140 slot (`{ slot, components }`); a byte entry addresses an
+  // explicit byte offset (`{ offset, type }`), the shape webgl2.js `_writeByteUniforms` takes.
+  _isPackedSlot (slot) {
+    return typeof slot === 'number' && Number.isSafeInteger(slot) && slot >= 0
+  }
+
+  _isByteEntry (entry) {
+    return !this._isPackedSlot(entry.slot) && Number.isSafeInteger(entry.offset) && entry.offset >= 0
+  }
+
+  // Element count of a byte entry: an explicit positive `components`, else the width its GLSL
+  // type names, else one scalar.
+  _byteEntryComponents (entry) {
+    if (Number.isInteger(entry.components) && entry.components > 0) return entry.components
+    const type = typeof entry.type === 'string' ? entry.type : ''
+    const vector = /^[iu]?vec([234])/.exec(type)
+    if (vector) return Number(vector[1])
+    if (type === 'mat3' || type === 'mat3x3') return 9
+    if (type === 'mat4' || type === 'mat4x4') return 16
+    return 1
+  }
+
+  // Byte width of a normalized layout: slot entries take one 16-byte slot each, byte entries
+  // take offset + size (size from the entry, else from its component count).
+  _layoutSize (layoutArray) {
+    let size = 0
+    for (const entry of layoutArray) {
+      if (!entry || typeof entry !== 'object') continue
+      if (this._isPackedSlot(entry.slot)) {
+        size = Math.max(size, (entry.slot + 1) * 16)
+        continue
+      }
+      if (!this._isByteEntry(entry)) continue
+      const entrySize = Number.isSafeInteger(entry.size) && entry.size > 0
+        ? entry.size
+        : this._byteEntryComponents(entry) * 4
+      size = Math.max(size, entry.offset + entrySize)
+    }
+    return Math.ceil(size / 16) * 16
   }
 
   // pass.uniforms override state.globalUniforms (same precedence as webgl2.bindUniformBlocks).
@@ -1429,12 +1498,11 @@ export class BabylonBackend {
     return undefined
   }
 
-  // std140 pack: each entry's first component lands at slot*16 + componentOffset, consecutive
-  // floats follow (little-endian). Byte-for-byte identical to webgl2.packUniformsWithLayout.
+  // std140 pack: a slot entry's first component lands at slot*16 + componentOffset, a byte
+  // entry's value lands at its own byte offset, consecutive floats follow (little-endian).
+  // Byte-for-byte identical to webgl2.packUniformsWithLayout for both layout shapes.
   _packUniformsWithLayout (uniforms, layoutArray, minSize = 0) {
-    let maxSlot = 0
-    for (const e of layoutArray) maxSlot = Math.max(maxSlot, e.slot)
-    const bufferSize = Math.max(minSize, (maxSlot + 1) * 16)
+    const bufferSize = Math.max(minSize, this._layoutSize(layoutArray))
     if (!this._packedBuffer || bufferSize > this._packedBuffer.byteLength) {
       this._packedBuffer = new ArrayBuffer(bufferSize)
       this._packedView = new DataView(this._packedBuffer)
@@ -1442,8 +1510,8 @@ export class BabylonBackend {
     }
     const view = this._packedView
     this._packedBytes.fill(0, 0, bufferSize)
-    const co = { x: 0, y: 4, z: 8, w: 12 }
     const writePacked = (offset, rawVal, entryType) => {
+      if (offset < 0 || offset + 4 > bufferSize) return
       if (entryType === 'int' || entryType === 'i32') {
         view.setInt32(offset, roundDiscreteIntForUpload(rawVal), true)
       } else if (entryType === 'uint' || entryType === 'u32') {
@@ -1453,39 +1521,79 @@ export class BabylonBackend {
         view.setFloat32(offset, numeric, true)
       }
     }
+    // Write `count` components of `value` from `offset`, skipping non-numeric elements.
+    const writeComponents = (offset, value, count, entryType, vector) => {
+      for (let i = 0; i < count; i++) {
+        if (vector && Array.isArray(value) && !Object.hasOwn(value, i)) continue
+        const raw = vector ? value[i] : value
+        if (typeof raw === 'number' || typeof raw === 'boolean') writePacked(offset + i * 4, raw, entryType)
+      }
+    }
     for (const entry of layoutArray) {
+      if (!entry || typeof entry !== 'object') continue
       const value = this._resolveBlockAlias(entry.name, uniforms)
       if (value === undefined || value === null) continue
-      const slotOffset = entry.slot * 16
-      const comp = entry.components
-      if (comp.length === 1) {
-        const offset = slotOffset + co[comp]
-        if (typeof value === 'boolean' || typeof value === 'number') writePacked(offset, value, entry.type, entry.name)
-      } else {
-        const offset = slotOffset + co[comp[0]]
-        if (Array.isArray(value)) {
-          for (let i = 0; i < Math.min(value.length, comp.length); i++) {
-            writePacked(offset + i * 4, value[i], entry.type, entry.name)
-          }
-        } else if (typeof value === 'number' || typeof value === 'boolean') {
-          writePacked(offset, value, entry.type, entry.name)
+      const vector = this._isUniformVector(value)
+      const scalar = typeof value === 'number' || typeof value === 'boolean'
+      if (this._isPackedSlot(entry.slot)) {
+        const comp = entry.components
+        if (typeof comp !== 'string' || comp.length < 1 || comp.length > 4) continue
+        const compOffset = PACKED_COMPONENT_OFFSET[comp[0]]
+        if (compOffset === undefined || compOffset + comp.length * 4 > 16) continue
+        const offset = entry.slot * 16 + compOffset
+        if (comp.length === 1) {
+          if (scalar) writePacked(offset, value, entry.type)
+          else if (vector) writeComponents(offset, value, 1, entry.type, true)
+        } else if (vector) {
+          writeComponents(offset, value, Math.min(value.length, comp.length), entry.type, true)
+        } else if (scalar) {
+          writePacked(offset, value, entry.type)
         }
+        continue
       }
+      if (!this._isByteEntry(entry)) continue
+      const byteComponents = vector ? Math.min(value.length, this._byteEntryComponents(entry)) : 1
+      writeComponents(entry.offset, value, byteComponents, entry.type, vector)
     }
     return this._packedBytes.subarray(0, bufferSize)
   }
 
+  // Blend spec → Babylon alpha mode for the factor pairs Babylon has a preset for, using the
+  // same factors webgl2.js passes to gl.blendFunc. GL underscore (SRC_ALPHA) and WebGPU
+  // hyphenated (src-alpha) spellings resolve identically. Returns null when the pair has no
+  // preset, so the caller blends with the raw factors instead.
+  _normalizeBlendFactor (factor) {
+    return typeof factor === 'string' ? factor.trim().toLowerCase().replace(/_/g, '-') : factor
+  }
+
   _resolveAlphaMode (blend) {
     if (!blend) return Constants.ALPHA_DISABLE
-    if (Array.isArray(blend)) {
-      const [s, d] = blend
-      const add = (x) => String(x).toLowerCase()
-      if (add(s) === 'one' && add(d) === 'one') return Constants.ALPHA_ADD
-      if (add(s) === 'src-alpha' && add(d) === 'one-minus-src-alpha') return Constants.ALPHA_COMBINE
-      // Best-effort: most reference blends are additive deposits.
-      return Constants.ALPHA_ADD
+    if (!Array.isArray(blend)) return Constants.ALPHA_ONEONE
+    const src = this._normalizeBlendFactor(blend[0])
+    const dst = this._normalizeBlendFactor(blend[1])
+    if (src === 'one' && dst === 'one') return Constants.ALPHA_ONEONE
+    if (src === 'one' && dst === 'one-minus-src-alpha') return Constants.ALPHA_PREMULTIPLIED
+    if (src === 'src-alpha' && dst === 'one-minus-src-alpha') return Constants.ALPHA_COMBINE
+    return null
+  }
+
+  // Apply a blend spec to the engine. A preset goes through engine.setAlphaMode, which Babylon
+  // re-applies on its own draws. A factor pair with no preset writes the raw factors into
+  // Babylon's alpha state (what webgl2.js passes to gl.blendFunc) and invalidates the engine's
+  // cached alpha mode, so the next setAlphaMode call restores the state.
+  _applyBlendMode (blend) {
+    const mode = this._resolveAlphaMode(blend)
+    if (mode !== null) {
+      this.engine.setAlphaMode(mode)
+      return
     }
-    return Constants.ALPHA_ADD
+    const alphaState = this.engine.alphaState
+    const src = this._blendFactorGL(blend[0])
+    const dst = this._blendFactorGL(blend[1])
+    alphaState.setAlphaBlend(true)
+    alphaState.setAlphaMode(Constants.ALPHA_ONEONE)
+    alphaState.setAlphaBlendFunctionParameters(src, dst, src, dst)
+    if (Array.isArray(this.engine._alphaMode)) this.engine._alphaMode[0] = -1
   }
 
   // ---- frame lifecycle / present / readback ----------------------------------
