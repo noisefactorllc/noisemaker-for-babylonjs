@@ -11,18 +11,11 @@ import '@babylonjs/core/Shaders/postprocess.vertex.js' // register EffectRendere
 // core ESM evaluates directly (HTMLElement exists); no sibling checkout, nothing in `..`.
 import { Pipeline, WebGL2Backend, MidiState, CanvasRenderer, compileGraph } from '../../vendor/noisemaker/noisemaker-shaders-core.esm.js'
 import { BabylonBackend } from '../../src/runtime/babylonBackend.js'
-import { NoisemakerRenderer } from '../../src/runtime/renderer.js'
+import { NoisemakerRenderer, reconstructGraph } from '../../src/runtime/renderer.js'
 
+// The renderer's own reconstruction, so the harness exercises the shipped graph path.
 function reconstruct (fat) {
-  return {
-    id: fat.id,
-    source: fat.source,
-    renderSurface: fat.renderSurface,
-    passes: fat.passes,
-    programs: fat.programs, // plain object: resolveProgramSpec handles object or Map
-    textures: new Map(Object.entries(fat.textures || {})),
-    allocations: new Map()
-  }
+  return reconstructGraph(fat)
 }
 
 function applyProgramCamera (pipeline, fat) {
@@ -390,7 +383,11 @@ window.nmRunFrameExportAlphaModes = async function () {
     const straight = await exportFrame('straight')
     const opaque = await exportFrame('opaque')
     const premultiplied = await exportFrame('premultiplied')
-    const displayP3 = await exportFrame('straight', 'display-p3')
+    const displayP3 = {
+      straight: await exportFrame('straight', 'display-p3'),
+      opaque: await exportFrame('opaque', 'display-p3'),
+      premultiplied: await exportFrame('premultiplied', 'display-p3')
+    }
     return {
       width,
       height,
@@ -398,10 +395,64 @@ window.nmRunFrameExportAlphaModes = async function () {
       straight,
       opaque,
       premultiplied,
-      displayP3Accepted: displayP3.every((value, index) => value === straight[index])
+      displayP3
     }
   } finally {
     try { queue?.close() } catch { /* noop */ }
+    try { backend.destroy() } catch { /* noop */ }
+    try { engine.dispose() } catch { /* noop */ }
+    try { canvas.remove() } catch { /* noop */ }
+  }
+}
+
+// A `gamut p3` program skips the sRGB clamp, so a display-p3 frame export of an
+// extended-range surface returns colors outside sRGB. The reference Pipeline
+// installs backend.gamutOf from the graph the renderer reconstructed.
+window.nmRunFrameExportGamut = async function ({ p3, srgb }) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 8
+  canvas.height = 8
+  document.body.appendChild(canvas)
+  const engine = new Engine(canvas, false, {
+    preserveDrawingBuffer: true,
+    premultipliedAlpha: false,
+    alpha: false,
+    stencil: false,
+    antialias: false,
+    powerPreference: 'high-performance'
+  }, false)
+  const backend = new BabylonBackend(engine)
+
+  try {
+    const results = {}
+    for (const [name, fat] of [['p3', p3], ['srgb', srgb]]) {
+      const pipeline = new Pipeline(reconstruct(fat), backend)
+      await pipeline.init(8, 8)
+      const gamut = backend.gamutOf ? backend.gamutOf() : null
+
+      backend.createTexture('source', { width: 1, height: 1, format: 'rgba16f', usage: ['render', 'sample'] })
+      engine.bindFramebuffer(backend.textures.get('source').rtw)
+      backend.gl.clearBufferfv(backend.gl.COLOR, 0, [1.2, 0, 0, 1])
+      engine.unBindFramebuffer(backend.textures.get('source').rtw)
+      engine.wipeCaches(true)
+
+      const queue = backend.createFrameExportQueue({ slots: 2 })
+      queue.configure({ width: 1, height: 1, format: 'rgba8unorm', colorSpace: 'display-p3', alphaMode: 'straight', fps: 60 })
+      let completed = null
+      if (!queue.enqueue('source', 0, frame => { completed = Array.from(frame.data) })) {
+        throw new Error(`Failed to enqueue the ${name} display-p3 frame export`)
+      }
+      for (let i = 0; i < 120 && !completed; i++) {
+        queue.poll()
+        if (!completed) await new Promise(resolve => setTimeout(resolve, 0))
+      }
+      if (!completed) throw new Error(`The ${name} display-p3 frame export did not complete`)
+      results[name] = { gamut, pixels: completed }
+      queue.close()
+      pipeline.dispose()
+    }
+    return results
+  } finally {
     try { backend.destroy() } catch { /* noop */ }
     try { engine.dispose() } catch { /* noop */ }
     try { canvas.remove() } catch { /* noop */ }

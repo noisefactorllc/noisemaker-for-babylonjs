@@ -21,6 +21,7 @@ export function reconstructGraph (fat) {
     allocations: new Map()
   }
   if (fat.shaders !== undefined) graph.shaders = fat.shaders
+  if (fat.gamut !== undefined) graph.gamut = fat.gamut
   if (fat.elementKeys !== undefined) graph.elementKeys = fat.elementKeys
   if (fat.stepStateKeys !== undefined) graph.stepStateKeys = fat.stepStateKeys
   if (fat.mediaSteps !== undefined) graph.mediaSteps = fat.mediaSteps

@@ -9,6 +9,7 @@ import { chromium } from 'playwright'
 
 import { exportFatGraph } from '../tools/export-fat-graph.mjs'
 import { ensureBundle, INDEX_HTML, ROOT } from '../parity/render-candidate.mjs'
+import { exportDisplayP3 } from '../src/runtime/displayP3Conversion.js'
 
 // ANGLE's Metal backend exists only on macOS. On Linux the metal switch falls back
 // through a path that never signals GL fence syncs or fills pixel-pack buffers, so the
@@ -114,7 +115,6 @@ test('Babylon frame export applies alpha modes to odd-width RGBA8 pixels in real
     assert.equal(result.width, 3)
     assert.equal(result.height, 2)
     assert.equal(result.rowStride, 12)
-    assert.equal(result.displayP3Accepted, true)
     assert.deepEqual(result.straight, [
       255, 255, 255, 128, 0, 255, 0, 64, 255, 0, 0, 255,
       255, 0, 255, 128, 0, 255, 255, 64, 255, 255, 0, 0
@@ -127,6 +127,51 @@ test('Babylon frame export applies alpha modes to odd-width RGBA8 pixels in real
       128, 128, 128, 128, 0, 64, 0, 64, 255, 0, 0, 255,
       128, 0, 128, 128, 0, 64, 64, 64, 0, 0, 0, 0
     ])
+    const quantize = value => Math.floor(Math.min(1, Math.max(0, value)) * 255 + 0.5)
+    const sourcePixels = [
+      [255, 255, 255, 128], [0, 255, 0, 64], [255, 0, 0, 255],
+      [255, 0, 255, 128], [0, 255, 255, 64], [255, 255, 0, 0]
+    ]
+    for (const alphaMode of ['straight', 'opaque', 'premultiplied']) {
+      const expected = sourcePixels.flatMap(pixel =>
+        exportDisplayP3(pixel.map(value => value / 255), { alphaMode }).map(quantize)
+      )
+      assert.deepEqual(result.displayP3[alphaMode], expected)
+    }
+  } finally {
+    await browser.close()
+  }
+})
+
+test('Babylon frame export honors a gamut p3 graph through the renderer reconstruction', async () => {
+  await ensureBundle(false)
+  const base = 'search synth\nnoise(seed: 1, scaleX: 50, scaleY: 50, octaves: 2).write(o0)\nrender(o0)'
+  const p3 = 'search synth\ngamut p3\nnoise(seed: 1, scaleX: 50, scaleY: 50, octaves: 2).write(o0)\nrender(o0)'
+  const srgbFat = await exportFatGraph(base)
+  const p3Fat = await exportFatGraph(p3)
+  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
+
+  try {
+    const page = await browser.newPage()
+    await page.goto(pathToFileURL(INDEX_HTML).href)
+    await page.waitForFunction(() => window.nmReady === true, { timeout: 30000 })
+    const result = await page.evaluate(
+      async ({ p3, srgb }) => window.nmRunFrameExportGamut({ p3, srgb }),
+      { p3: p3Fat, srgb: srgbFat }
+    )
+
+    assert.equal(result.p3.gamut, 'p3')
+    assert.equal(result.srgb.gamut, null)
+    const quantize = value => Math.floor(Math.min(1, Math.max(0, value)) * 255 + 0.5)
+    const source = [1.2, 0, 0, 1]
+    assert.deepEqual(
+      result.p3.pixels,
+      exportDisplayP3(source, { clampToSrgb: false, alphaMode: 'straight' }).map(quantize)
+    )
+    assert.deepEqual(
+      result.srgb.pixels,
+      exportDisplayP3(source, { clampToSrgb: true, alphaMode: 'straight' }).map(quantize)
+    )
   } finally {
     await browser.close()
   }

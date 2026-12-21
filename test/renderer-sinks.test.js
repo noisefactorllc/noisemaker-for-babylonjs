@@ -4,7 +4,8 @@ import test from 'node:test'
 import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
 
 import { BabylonBackend } from '../src/runtime/babylonBackend.js'
-import { NoisemakerRenderer } from '../src/runtime/renderer.js'
+import { BabylonFrameExportAdapter } from '../src/runtime/babylonFrameExport.js'
+import { NoisemakerRenderer, reconstructGraph } from '../src/runtime/renderer.js'
 
 const DESCRIPTOR = Object.freeze({
   width: 4,
@@ -136,6 +137,41 @@ test('renderer forwards load options into the Pipeline constructor', async () =>
   try {
     await renderer.loadGraph({ textures: {} }, { size: 32, texturePooling: true })
     assert.deepEqual(seen, [{ size: 32, texturePooling: true }])
+  } finally {
+    renderer.dispose()
+  }
+})
+
+test('renderer preserves the authored gamut through reconstruction and the pipeline program', async () => {
+  const fat = {
+    id: 'gamutGraph',
+    source: 'search synth\nrender(o0)',
+    renderSurface: 'o0',
+    passes: [],
+    programs: {},
+    textures: {},
+    gamut: 'p3'
+  }
+  assert.equal(reconstructGraph(fat).gamut, 'p3')
+  assert.equal(reconstructGraph({ ...fat, gamut: undefined }).gamut, undefined)
+
+  const graphs = []
+  class GamutPipeline {
+    constructor (graph, backend) {
+      this.graph = graph
+      this.backend = backend
+      graphs.push(graph)
+    }
+    async init () {
+      this.backend.gamutOf = () => this.graph?.gamut ?? null
+    }
+    dispose () {}
+  }
+  const renderer = new NoisemakerRenderer(new NullEngine(), { Pipeline: GamutPipeline })
+  try {
+    await renderer.loadGraph(fat)
+    assert.equal(graphs.at(-1).gamut, 'p3')
+    assert.equal(renderer.pipeline.backend.gamutOf(), 'p3')
   } finally {
     renderer.dispose()
   }
@@ -776,6 +812,172 @@ test('BabylonFrameExportAdapter.destroySlot finishes deleting remaining resource
   assert.equal(lastSlot.framebuffer, null)
   assert.equal(lastSlot.texture, null)
   assert.ok(gl.calls.some(call => call[0] === 'wipeCaches'))
+})
+
+test('BabylonFrameExportAdapter compiles and binds a display-p3 resolve program and releases both programs', () => {
+  const { gl, backend } = makeBackend()
+  const adapter = new BabylonFrameExportAdapter(backend)
+  const srgbSlot = adapter.createSlot(0, DESCRIPTOR)
+  const p3Descriptor = { ...DESCRIPTOR, colorSpace: 'display-p3' }
+  const p3Slot = adapter.createSlot(1, p3Descriptor)
+
+  assert.equal(p3Slot.colorSpace, 'display-p3')
+  assert.equal(p3Slot.frame.colorSpace, 'display-p3')
+  assert.equal(srgbSlot.colorSpace, 'srgb')
+  assert.ok(adapter._displayP3Program)
+  assert.ok(adapter._program)
+  assert.notEqual(adapter._displayP3Program.handle.id, adapter._program.handle.id)
+
+  const p3Source = gl.shaderSources.find(source => source.includes('NM_SRGB_TO_DISPLAY_P3'))
+  assert.ok(p3Source, 'expected a display-p3 resolve shader source')
+  assert.match(p3Source, /nmExportDisplayP3Straight/)
+  assert.match(p3Source, /nmExportDisplayP3Premultiplied/)
+  const srgbSource = gl.shaderSources.find(source => source.includes('u_texture') && !source.includes('NM_SRGB_TO_DISPLAY_P3'))
+  assert.ok(srgbSource, 'expected an sRGB resolve shader source')
+
+  const beforeP3 = gl.calls.length
+  adapter.begin(p3Slot, 'source')
+  const p3Use = gl.calls.slice(beforeP3).filter(call => call[0] === 'useProgram' && call[1])
+  assert.equal(p3Use.length, 1)
+  assert.equal(p3Use[0][1].id, adapter._displayP3Program.handle.id)
+  const clampUniform = gl.calls.find(call =>
+    call[0] === 'uniform1i' && call[1]?.name === 'u_clampToSrgb'
+  )
+  assert.equal(clampUniform?.[2], 1)
+
+  adapter._deleteFence(p3Slot)
+  backend.gamutOf = () => 'p3'
+  adapter.begin(p3Slot, 'source')
+  const gamutUniform = gl.calls.filter(call =>
+    call[0] === 'uniform1i' && call[1]?.name === 'u_clampToSrgb'
+  ).at(-1)
+  assert.equal(gamutUniform?.[2], 0)
+  adapter._deleteFence(p3Slot)
+
+  const beforeSrgb = gl.calls.length
+  adapter.begin(srgbSlot, 'source')
+  const srgbUse = gl.calls.slice(beforeSrgb).filter(call => call[0] === 'useProgram' && call[1])
+  assert.equal(srgbUse.length, 1)
+  assert.equal(srgbUse[0][1].id, adapter._program.handle.id)
+  assert.equal(gl.calls.slice(beforeSrgb).some(call =>
+    call[0] === 'uniform1i' && call[1]?.name === 'u_clampToSrgb'
+  ), false)
+
+  adapter.destroySlot(srgbSlot)
+  adapter.destroySlot(p3Slot)
+
+  const count = name => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('deleteProgram'), 2)
+  assert.equal(adapter._program, null)
+  assert.equal(adapter._displayP3Program, null)
+  assert.equal(adapter._slotCount, 0)
+})
+
+test('BabylonFrameExportAdapter.read isolates a throwing PBO unbind and still deletes the fence', () => {
+  const { gl, backend } = makeBackend()
+  const adapter = new BabylonFrameExportAdapter(backend)
+  const slot = adapter.createSlot(0, DESCRIPTOR)
+  adapter.begin(slot, 'source')
+  gl.waitStatus = gl.ALREADY_SIGNALED
+  adapter.poll(slot)
+
+  const unbindErr = new Error('unbind PBO failed')
+  const origBindBuffer = gl.bindBuffer.bind(gl)
+  gl.bindBuffer = (...args) => {
+    if (args[1] === null) throw unbindErr
+    origBindBuffer(...args)
+  }
+
+  assert.throws(() => adapter.read(slot), error => error === unbindErr)
+  assert.equal(slot.fence, null)
+  assert.equal(slot.ready, false)
+  const calls = gl.calls.map(call => call[0])
+  assert.ok(calls.includes('deleteSync'))
+  assert.ok(calls.includes('wipeCaches'))
+})
+
+test('BabylonFrameExportAdapter.read preserves the primary read failure over a cleanup failure', () => {
+  const { gl, backend } = makeBackend()
+  const adapter = new BabylonFrameExportAdapter(backend)
+  const slot = adapter.createSlot(0, DESCRIPTOR)
+  adapter.begin(slot, 'source')
+  gl.waitStatus = gl.ALREADY_SIGNALED
+  adapter.poll(slot)
+
+  const readErr = new Error('getBufferSubData failed')
+  gl.getBufferSubData = () => { throw readErr }
+  gl.deleteSync = () => { throw new Error('deleteSync failed') }
+
+  assert.throws(() => adapter.read(slot), error => error === readErr)
+  assert.equal(slot.fence, null)
+  assert.equal(slot.ready, false)
+})
+
+test('BabylonFrameExportAdapter._compileShader deletes the shader handle when compilation throws', () => {
+  const { gl, backend } = makeBackend()
+  const adapter = new BabylonFrameExportAdapter(backend)
+  const sourceErr = new Error('shaderSource boom')
+  gl.shaderSource = () => { throw sourceErr }
+
+  assert.throws(() => adapter._compileShader(gl.FRAGMENT_SHADER, 'void main() {}'), error => error === sourceErr)
+
+  const count = name => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('createShader'), 1)
+  assert.equal(count('deleteShader'), 1)
+})
+
+test('BabylonFrameExportAdapter._compileShader rejects an uncompilable shader and deletes its handle', () => {
+  const { gl, backend } = makeBackend()
+  const adapter = new BabylonFrameExportAdapter(backend)
+  gl.getShaderParameter = () => false
+
+  assert.throws(
+    () => adapter._compileShader(gl.FRAGMENT_SHADER, 'void main() {}'),
+    /Failed to compile Babylon frame export shader/
+  )
+
+  const count = name => gl.calls.filter(call => call[0] === name).length
+  assert.equal(count('createShader'), 1)
+  assert.equal(count('deleteShader'), 1)
+})
+
+test('BabylonFrameExportAdapter._resetState runs every unbind and still wipes caches when an unbind throws', () => {
+  const { gl, backend } = makeBackend()
+  const adapter = new BabylonFrameExportAdapter(backend)
+  const unbindErr = new Error('bindTexture failed')
+  gl.bindTexture = () => { throw unbindErr }
+
+  assert.throws(() => adapter._resetState(), error => error === unbindErr)
+
+  const calls = gl.calls
+  assert.ok(calls.some(call => call[0] === 'bindBuffer' && call[2] === null))
+  assert.ok(calls.some(call => call[0] === 'bindVertexArray' && call[1] === null))
+  assert.ok(calls.some(call => call[0] === 'useProgram' && call[1] === null))
+  assert.ok(calls.some(call => call[0] === 'bindFramebuffer' && call[2] === null))
+  assert.equal(calls.at(-1)[0], 'wipeCaches')
+})
+
+test('BabylonFrameExportAdapter.begin and poll preserve the primary GPU error when fence teardown throws', () => {
+  const { gl, backend } = makeBackend()
+  const adapter = new BabylonFrameExportAdapter(backend)
+  const slot = adapter.createSlot(0, DESCRIPTOR)
+  const fenceErr = new Error('deleteSync failed')
+  gl.deleteSync = () => { throw fenceErr }
+  const flushErr = new Error('flush failed')
+  gl.flush = () => { throw flushErr }
+
+  assert.throws(() => adapter.begin(slot, 'source'), error => error === flushErr)
+  assert.equal(slot.fence, null)
+  assert.equal(slot.ready, false)
+
+  const origFlush = gl.flush
+  gl.flush = () => {}
+  adapter.begin(slot, 'source')
+  const waitErr = new Error('clientWaitSync failed')
+  gl.clientWaitSync = () => { throw waitErr }
+  assert.throws(() => adapter.poll(slot), error => error === waitErr)
+  assert.equal(slot.fence, null)
+  gl.flush = origFlush
 })
 
 test('NoisemakerRenderer.renderCubemap does not allocate or retain a cube texture when disposed during await', async () => {
