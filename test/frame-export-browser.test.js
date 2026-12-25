@@ -203,3 +203,72 @@ test('BabylonBackend uploads borrowed VideoFrame and caller can close immediatel
     await browser.close()
   }
 })
+
+test('NoisemakerRenderer and parity harness apply static and bound program cameras in WebGL2', async () => {
+  await ensureBundle(false)
+  const defaultFat = await exportFatGraph(`search synth, points, render
+noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+render(o0)`)
+  const staticFat = await exportFatGraph(`search synth, points, render
+camera(pos: [0, 0, 2], fov: 30)
+noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+render(o0)`)
+  const boundFat = await exportFatGraph(`search synth, points, render
+camera(pos: [osc(), 0, 5], fov: 60)
+noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+render(o0)`)
+
+  const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
+  try {
+    const page = await browser.newPage()
+    await page.goto(pathToFileURL(INDEX_HTML).href)
+    await page.waitForFunction(() => window.nmReady === true, { timeout: 30000 })
+
+    // 1. Static camera(pos: [0, 0, 2], fov: 30): applied on load, renders distinct viewpoint from default,
+    //    and matches the reference WebGL2Backend byte-for-byte.
+    const defaultRun = await page.evaluate(
+      async ({ fat }) => window.nmRunViaRenderer(fat, { size: 32, time: 0.25, frames: 2 }),
+      { fat: defaultFat }
+    )
+    const staticRun = await page.evaluate(
+      async ({ fat }) => window.nmRunViaRenderer(fat, { size: 32, time: 0.25, frames: 2 }),
+      { fat: staticFat }
+    )
+    const staticRef = await page.evaluate(
+      async ({ fat }) => window.nmRunFatGraphWebGL2(fat, { size: 32, time: 0.25, frames: 2 }),
+      { fat: staticFat }
+    )
+    assert.deepEqual(staticRun.afterLoadCamera.pos, [0, 0, 2])
+    assert.equal(staticRun.afterLoadCamera.fov, 30)
+    assert.deepEqual(staticRun.camera.pos, [0, 0, 2])
+    assert.equal(staticRun.camera.fov, 30)
+    assert.notDeepEqual(staticRun.data, defaultRun.data)
+    assert.deepEqual(staticRun.data, staticRef.data)
+
+    // 2. Bound camera(pos: [osc(), 0, 5], fov: 60): evaluates per frame without throwing TypeError,
+    //    updates viewpoint between t=0.24 and t=0.26, and matches the parity harness & reference backend.
+    const boundFrames = await page.evaluate(
+      async ({ fat }) => window.nmRunRendererFrames(fat, { size: 32, times: [0.24, 0.26] }),
+      { fat: boundFat }
+    )
+    const [frameA, frameB] = boundFrames.frames
+    assert.equal(frameA.camera.fov, 60)
+    assert.equal(frameB.camera.fov, 60)
+    assert.ok(frameA.camera.pos[0] < -1, `expected negative camera.pos[0] at t=0.24, got ${frameA.camera.pos[0]}`)
+    assert.ok(frameB.camera.pos[0] > 1, `expected positive camera.pos[0] at t=0.26, got ${frameB.camera.pos[0]}`)
+    assert.notDeepEqual(frameA.data, frameB.data)
+
+    const harnessBound = await page.evaluate(
+      async ({ fat }) => window.nmRunFatGraph(fat, { size: 32, time: 0.24, frames: 2, timestep: 0.02 }),
+      { fat: boundFat }
+    )
+    const refBound = await page.evaluate(
+      async ({ fat }) => window.nmRunFatGraphWebGL2(fat, { size: 32, time: 0.24, frames: 2, timestep: 0.02 }),
+      { fat: boundFat }
+    )
+    assert.deepEqual(harnessBound.data, refBound.data)
+    assert.deepEqual(frameB.data, refBound.data)
+  } finally {
+    await browser.close()
+  }
+})

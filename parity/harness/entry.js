@@ -11,20 +11,11 @@ import '@babylonjs/core/Shaders/postprocess.vertex.js' // register EffectRendere
 // core ESM evaluates directly (HTMLElement exists); no sibling checkout, nothing in `..`.
 import { Pipeline, WebGL2Backend, MidiState, CanvasRenderer, compileGraph } from '../../vendor/noisemaker/noisemaker-shaders-core.esm.js'
 import { BabylonBackend } from '../../src/runtime/babylonBackend.js'
-import { NoisemakerRenderer, reconstructGraph } from '../../src/runtime/renderer.js'
+import { NoisemakerRenderer, ProgramCameraController, reconstructGraph } from '../../src/runtime/renderer.js'
 
 // The renderer's own reconstruction, so the harness exercises the shipped graph path.
 function reconstruct (fat) {
   return reconstructGraph(fat)
-}
-
-function applyProgramCamera (pipeline, fat) {
-  const fields = fat.camera && fat.camera.fields
-  if (!fields || typeof fields !== 'object') return null
-  const view = pipeline.viewContext
-  if (!view || !view.camera || typeof view.camera.set !== 'function') return null
-  view.camera.set(fields)
-  return fields
 }
 
 // ---------------------------------------------------------------------------
@@ -173,7 +164,7 @@ window.nmRunFatGraph = async function (fat, opts = {}) {
   const backend = new BabylonBackend(engine)
   const graph = reconstruct(fat)
   const pipeline = new Pipeline(graph, backend)
-  applyProgramCamera(pipeline, fat)
+  const programCamera = new ProgramCameraController(pipeline)
 
   try {
     await pipeline.init(size, sizeH)
@@ -184,6 +175,7 @@ window.nmRunFatGraph = async function (fat, opts = {}) {
     if (opts.external) {
       appliedExternal = await nmApplyExternalInputs(pipeline, backend, engine, fat, opts.external, size)
     }
+    programCamera.commit(graph.camera, time)
     // Test hook (mesh raster parity): upload identical synthetic geometry to the mesh surfaces that
     // meshRender reads (global_mesh0_positions/normals). meshLoader normally fills these host-side
     // from an OBJ (externalMesh); injecting the SAME float geometry the reference gets lets us prove
@@ -207,7 +199,12 @@ window.nmRunFatGraph = async function (fat, opts = {}) {
     // per frame (tt=(t+i*ts)%1) — matches the golden harness's --timestep, used to evolve
     // continuous solvers and agent sims over the EVOLVE map's frames.
     const ts = opts.timestep || 0
-    for (let i = 0; i < frames; i++) pipeline.render(ts > 0 ? (time + i * ts) % 1 : time)
+    for (let i = 0; i < frames; i++) {
+      const frameTime = ts > 0 ? (time + i * ts) % 1 : time
+      const refusal = programCamera.preflight(frameTime)
+      if (refusal) throw refusal
+      pipeline.render(frameTime)
+    }
 
     // Resolve the render surface's current read texture (mirrors Pipeline's present step).
     const name = graph.renderSurface
@@ -271,8 +268,9 @@ window.nmRunFrameExport = async function (fat, opts = {}) {
   const backend = new BabylonBackend(engine)
   const graph = reconstruct(fat)
   const pipeline = new Pipeline(graph, backend)
-  applyProgramCamera(pipeline, fat)
+  const programCamera = new ProgramCameraController(pipeline)
   await pipeline.init(size, size)
+  programCamera.commit(graph.camera, time)
 
   const queue = backend.createFrameExportQueue({ slots: 2 })
   let exported = null
@@ -295,6 +293,8 @@ window.nmRunFrameExport = async function (fat, opts = {}) {
   })
 
   for (let i = 0; i < frames; i++) {
+    const refusal = programCamera.preflight(time)
+    if (refusal) throw refusal
     pipeline.render(time, 1000 + i)
     queue.poll()
   }
@@ -587,7 +587,7 @@ window.nmRunFatGraphWebGL2 = async function (fat, opts = {}) {
   const backend = new WebGL2Backend(gl, canvas)
   const graph = reconstruct(fat)
   const pipeline = new Pipeline(graph, backend)
-  applyProgramCamera(pipeline, fat)
+  const programCamera = new ProgramCameraController(pipeline)
   try {
     await pipeline.init(size, sizeH)
     if (opts.tileRegion) pipeline.setTileRegion(opts.tileRegion)
@@ -597,9 +597,15 @@ window.nmRunFatGraphWebGL2 = async function (fat, opts = {}) {
     if (opts.external) {
       appliedExternal = await nmApplyExternalInputs(pipeline, backend, null, fat, opts.external, size)
     }
+    programCamera.commit(graph.camera, time)
 
     const ts = opts.timestep || 0
-    for (let i = 0; i < frames; i++) pipeline.render(ts > 0 ? (time + i * ts) % 1 : time)
+    for (let i = 0; i < frames; i++) {
+      const frameTime = ts > 0 ? (time + i * ts) % 1 : time
+      const refusal = programCamera.preflight(frameTime)
+      if (refusal) throw refusal
+      pipeline.render(frameTime)
+    }
 
     const name = graph.renderSurface
     const surf = pipeline.surfaces.get(name) || pipeline.surfaces.get(String(name).replace(/^global_/, ''))
@@ -633,8 +639,11 @@ window.nmRunCubemap = async function (fat, opts = {}) {
   const backend = new BabylonBackend(engine)
   const graph = reconstruct(fat)
   const pipeline = new Pipeline(graph, backend)
-  applyProgramCamera(pipeline, fat)
+  const programCamera = new ProgramCameraController(pipeline)
   await pipeline.init(size, size)
+  programCamera.commit(graph.camera, time)
+  const refusal = programCamera.preflight(time)
+  if (refusal) throw refusal
   const faces = await pipeline.renderCubemap({ size, outputSurface, time })
   const out = { faces: faces.map(f => ({ width: f.width, height: f.height, data: Array.from(f.data) })) }
   try { engine.dispose(); canvas.remove() } catch { /* noop */ }
@@ -648,17 +657,51 @@ window.nmRunViaRenderer = async function (fat, opts = {}) {
   const size = opts.size || 256
   const time = (opts.time ?? 0.25)
   const frames = opts.frames || 8
+  const ts = opts.timestep || 0
   const canvas = document.createElement('canvas')
   canvas.width = size; canvas.height = size
   document.body.appendChild(canvas)
   const engine = new Engine(canvas, false, { preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: false, stencil: false }, false)
   const nm = new NoisemakerRenderer(engine, { Pipeline, size })
-  await nm.loadGraph(fat)
-  for (let i = 0; i < frames; i++) nm.renderFrame(time)
-  const px = await nm.readPixels()
-  const out = { width: px.width, height: px.height, data: Array.from(px.data) }
-  try { nm.dispose(); engine.dispose(); canvas.remove() } catch { /* noop */ }
-  return out
+  try {
+    await nm.loadGraph(fat)
+    const afterLoadCamera = nm.pipeline?.viewContext?.camera?.toJSON?.() ?? null
+    for (let i = 0; i < frames; i++) nm.renderFrame(ts > 0 ? (time + i * ts) % 1 : time)
+    const px = await nm.readPixels()
+    const camera = nm.pipeline?.viewContext?.camera?.toJSON?.() ?? null
+    return { width: px.width, height: px.height, data: Array.from(px.data), afterLoadCamera, camera }
+  } finally {
+    try { nm.dispose(); engine.dispose(); canvas.remove() } catch { /* noop */ }
+  }
+}
+
+window.nmRunRendererFrames = async function (fat, opts = {}) {
+  const size = opts.size || 64
+  const times = Array.isArray(opts.times) && opts.times.length > 0 ? opts.times : [opts.time ?? 0.25]
+  const canvas = document.createElement('canvas')
+  canvas.width = size; canvas.height = size
+  document.body.appendChild(canvas)
+  const engine = new Engine(canvas, false, { preserveDrawingBuffer: true, premultipliedAlpha: false, alpha: false, stencil: false }, false)
+  const nm = new NoisemakerRenderer(engine, { Pipeline, size })
+  try {
+    await nm.loadGraph(fat)
+    const afterLoadCamera = nm.pipeline?.viewContext?.camera?.toJSON?.() ?? null
+    const frames = []
+    for (const t of times) {
+      nm.renderFrame(t)
+      const px = await nm.readPixels()
+      frames.push({
+        time: t,
+        camera: nm.pipeline?.viewContext?.camera?.toJSON?.() ?? null,
+        width: px.width,
+        height: px.height,
+        data: Array.from(px.data)
+      })
+    }
+    return { afterLoadCamera, frames }
+  } finally {
+    try { nm.dispose(); engine.dispose(); canvas.remove() } catch { /* noop */ }
+  }
 }
 
 // Cubemap bake through the consumer host (NoisemakerRenderer.renderCubemap) — proves the public

@@ -1183,3 +1183,221 @@ test('NoisemakerRenderer restores an interrupted initial loadGraph on context re
     engine.dispose()
   }
 })
+
+test('reconstructGraph preserves fat.camera, fat.gamut, and scene markers when defined', () => {
+  const camera = {
+    source: 'statement',
+    fields: {
+      pos: [0, 0, 2],
+      target: [0, 0, 0],
+      up: [0, 1, 0],
+      fov: 30,
+      height: 2,
+      near: 0.1,
+      far: 1000
+    },
+    bound: []
+  }
+  const fat = {
+    id: 'camGraph',
+    source: 'search synth\ncamera(pos: [0, 0, 2], fov: 30)\nrender(o0)',
+    renderSurface: 'o0',
+    passes: [],
+    programs: {},
+    textures: {},
+    camera,
+    gamut: 'p3'
+  }
+  const recon = reconstructGraph(fat)
+  assert.deepEqual(recon.camera, camera)
+  assert.equal(recon.gamut, 'p3')
+  assert.equal('_isScene' in recon, false)
+  assert.equal('sceneIR' in recon, false)
+
+  const minimal = reconstructGraph({ ...fat, camera: undefined, gamut: undefined })
+  assert.equal('camera' in minimal, false)
+  assert.equal('gamut' in minimal, false)
+
+  const sceneRecon = reconstructGraph({ ...fat, _isScene: true, sceneIR: { nodes: [] } })
+  assert.equal(sceneRecon._isScene, true)
+  assert.deepEqual(sceneRecon.sceneIR, { nodes: [] })
+})
+
+test('NoisemakerRenderer rejects scene fat graphs with Babylon.js requires an effect graph.', async () => {
+  class StubPipeline {
+    async init () {}
+    dispose () {}
+  }
+  const engine = new NullEngine()
+  const renderer = new NoisemakerRenderer(engine, { Pipeline: StubPipeline })
+  try {
+    await assert.rejects(
+      () => renderer.loadGraph({ id: 'scene1', textures: {}, _isScene: true }),
+      /Babylon\.js requires an effect graph\./
+    )
+    await assert.rejects(
+      () => renderer.loadGraph({ id: 'scene2', textures: {}, sceneIR: { nodes: [] } }),
+      /Babylon\.js requires an effect graph\./
+    )
+  } finally {
+    renderer.dispose()
+    engine.dispose()
+  }
+})
+
+test('NoisemakerRenderer commits static and bound program cameras and refuses invalid frames', async () => {
+  const { bootEngine } = await import('../vendor/engine.mjs')
+  const { exportFatGraph } = await import('../tools/export-fat-graph.mjs')
+  const { Pipeline } = await bootEngine()
+
+  const staticFat = await exportFatGraph(`search synth, points, render
+gamut p3
+camera(pos: [0, 0, 2], fov: 30)
+noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+render(o0)`)
+
+  const boundFat = await exportFatGraph(`search synth, points, render
+camera(pos: [osc(), 0, 5], fov: 60)
+noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+render(o0)`)
+
+  const renderedTimes = []
+  const cubemapTimes = []
+  class CameraTestPipeline extends Pipeline {
+    async init (width, height) {
+      this.width = width
+      this.height = height
+      this.surfaces = new Map()
+      this.frameReadTextures = new Map()
+    }
+    render (time) {
+      renderedTimes.push({
+        time,
+        pos: [...this.viewContext.camera.pos],
+        fov: this.viewContext.camera.fov
+      })
+    }
+    async renderCubemap ({ time }) {
+      cubemapTimes.push({
+        time,
+        pos: [...this.viewContext.camera.pos],
+        fov: this.viewContext.camera.fov
+      })
+      return Array.from({ length: 6 }, () => ({ width: 4, height: 4, data: new Uint8Array(64) }))
+    }
+    dispose () {}
+  }
+
+  const errors = []
+  const engine = new NullEngine()
+  engine.createRawCubeTexture = () => ({ isCube: true, width: 4, isReady: true, dispose () {} })
+  const renderer = new NoisemakerRenderer(engine, {
+    Pipeline: CameraTestPipeline,
+    size: 16,
+    onError: err => errors.push(err)
+  })
+
+  try {
+    // 1. Static camera + gamut committed on loadGraph
+    await renderer.loadGraph(staticFat)
+    assert.deepEqual(renderer.pipeline.graph.camera, staticFat.camera)
+    assert.equal(renderer.pipeline.graph.gamut, 'p3')
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], [0, 0, 2])
+    assert.equal(renderer.pipeline.viewContext.camera.fov, 30)
+
+    // Host write to a literal field stays after initial commit
+    renderer.pipeline.viewContext.camera.fov = 45
+    renderer.renderFrame(0.25)
+    assert.equal(renderer.pipeline.viewContext.camera.fov, 45)
+    assert.equal(renderedTimes.at(-1).fov, 45)
+
+    // 2. Bound camera evaluated on load and per frame without mutating fat.camera.fields
+    const origOsc = JSON.stringify(boundFat.camera.fields.pos[0])
+    await renderer.loadGraph(boundFat)
+    assert.equal(JSON.stringify(boundFat.camera.fields.pos[0]), origOsc)
+    assert.equal(renderer.pipeline.viewContext.camera.fov, 60)
+
+    const expectedAt24 = renderer.pipeline.resolveUniformValue(boundFat.camera.fields.pos, 0.24, { min: -100, max: 100 })
+    const expectedAt26 = renderer.pipeline.resolveUniformValue(boundFat.camera.fields.pos, 0.26, { min: -100, max: 100 })
+    assert.notDeepEqual(expectedAt24, expectedAt26)
+
+    renderer.renderFrame(0.24)
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], expectedAt24)
+    assert.deepEqual(renderedTimes.at(-1).pos, expectedAt24)
+
+    renderer.renderFrame(0.26)
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], expectedAt26)
+    assert.deepEqual(renderedTimes.at(-1).pos, expectedAt26)
+    assert.equal(JSON.stringify(boundFat.camera.fields.pos[0]), origOsc)
+
+    // Host write to a bound field holds for one frame, then binding resumes
+    renderer.pipeline.viewContext.camera.pos = [1, 2, 3]
+    renderer.renderFrame(0.24)
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], [1, 2, 3])
+    assert.deepEqual(renderedTimes.at(-1).pos, [1, 2, 3])
+    renderer.renderFrame(0.26)
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], expectedAt26)
+    assert.deepEqual(renderedTimes.at(-1).pos, expectedAt26)
+
+    // renderCubemap evaluates bound camera at opts.time
+    await renderer.renderCubemap({ size: 4, time: 0.24 })
+    assert.deepEqual(cubemapTimes.at(-1).pos, expectedAt24)
+
+    // 3. Degenerate bound camera at t=0.25 (pos == target [0, 0, 0]) is refused without mutating camera or rendering
+    const degenerateFat = await exportFatGraph(`search synth, points, render
+camera(pos: [0, 0, osc(min: 0.5, max: 0.5)], target: [0, 0, 0], fov: 42)
+noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+render(o0)`)
+    const countBefore = renderedTimes.length
+    await renderer.loadGraph(degenerateFat)
+    // Refused at load time -> camera stays at default (pos [0,0,5], fov 60) rather than invalid pos==target
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], [0, 0, 5])
+    assert.equal(renderer.pipeline.viewContext.camera.fov, 60)
+    renderer.renderFrame(0.25)
+    assert.equal(renderedTimes.length, countBefore)
+    assert.equal(errors.length, 1)
+    assert.equal(errors[0].code, 'ERR_CAMERA_REFUSED')
+    assert.equal(errors[0].time, 0.25)
+    assert.match(errors[0].message, /pos must not equal camera\.target/)
+    await assert.rejects(
+      () => renderer.renderCubemap({ size: 4, time: 0.25 }),
+      err => err.code === 'ERR_CAMERA_REFUSED' && err.time === 0.25
+    )
+
+    // 4. Camera refused at load time (t=0.5 with saw -> 0.5 -> z=0, pos==target) commits both literal fov and bound pos once valid (t=0.75 -> z=50)
+    const transientFat = await exportFatGraph(`search synth, points, render
+camera(pos: [0, 0, osc(type: saw)], target: [0, 0, 0], fov: 37)
+noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+render(o0)`)
+    renderer._time = 0.5
+    await renderer.loadGraph(transientFat)
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], [0, 0, 5])
+    assert.equal(renderer.pipeline.viewContext.camera.fov, 60)
+    // At t=0.75 saw maps to 0.75 -> z=50, now valid; both literal fov (37) and bound pos commit together
+    renderer.renderFrame(0.75)
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], [0, 0, 50])
+    assert.equal(renderer.pipeline.viewContext.camera.fov, 37)
+
+    // 5. Bound midi() and audio() camera fields resolve against pipeline externalState per frame
+    const { core: { MidiState, AudioState } } = await bootEngine()
+    const extFat = await exportFatGraph(`search synth, points, render
+camera(pos: [midi(channel: 1, mode: midiMode.gateVelocity), audio(band: low), 5], fov: 60)
+noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+render(o0)`)
+    await renderer.loadGraph(extFat)
+    const midi = new MidiState()
+    const audio = new AudioState()
+    renderer.pipeline.setMidiState(midi)
+    renderer.pipeline.setAudioState(audio)
+    midi.channels[1].noteOn(60, 127, { time: 0, order: 1 })
+    audio.low = 0.75
+    renderer.renderFrame(0.25)
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], [100, 50, 5])
+    audio.low = 0.25
+    renderer.renderFrame(0.5)
+    assert.deepEqual([...renderer.pipeline.viewContext.camera.pos], [100, -50, 5])
+  } finally {
+    renderer.dispose()
+    engine.dispose()
+  }
+})

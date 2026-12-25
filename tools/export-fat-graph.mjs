@@ -21,7 +21,10 @@ import { compileDslWithPragma } from '../src/runtime/shadersPragma.js'
 
 // Runtime graph -> JSON-serializable "fat graph": Map->object, keep program source, drop
 // volatile fields (compiledAt) and the allocations Map (the runtime executor ignores it).
-function fatten (graph) {
+export function fatten (graph) {
+  if (graph?._isScene || graph?.sceneIR) {
+    throw new Error('Babylon.js requires an effect graph.')
+  }
   const textures = {}
   if (graph.textures instanceof Map) { for (const [k, v] of graph.textures) textures[k] = v }
   else Object.assign(textures, graph.textures || {})

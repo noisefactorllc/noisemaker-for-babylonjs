@@ -9,6 +9,155 @@
 import { Constants } from '@babylonjs/core/Engines/constants.js'
 import { BabylonBackend } from './babylonBackend.js'
 
+const CAMERA_FIELDS = Object.freeze({
+  pos: Object.freeze({ type: 'vec3', default: Object.freeze([0, 0, 5]), range: Object.freeze([-100, 100]) }),
+  target: Object.freeze({ type: 'vec3', default: Object.freeze([0, 0, 0]), range: Object.freeze([-100, 100]) }),
+  up: Object.freeze({ type: 'vec3', default: Object.freeze([0, 1, 0]), range: Object.freeze([-1, 1]) }),
+  fov: Object.freeze({ type: 'float', default: 60, range: Object.freeze([1, 179]) }),
+  height: Object.freeze({ type: 'float', default: 2, range: Object.freeze([0.01, 100]) }),
+  near: Object.freeze({ type: 'float', default: 0.1, range: Object.freeze([1e-4, 1e4]) }),
+  far: Object.freeze({ type: 'float', default: 1e3, range: Object.freeze([1e-4, 1e4]) })
+})
+
+function validateProgramCamera (camera) {
+  if (camera === null || typeof camera !== 'object' || Array.isArray(camera)) {
+    throw new TypeError('camera must be an object')
+  }
+  for (const name of Object.keys(camera)) {
+    if (!Object.hasOwn(CAMERA_FIELDS, name)) throw new TypeError(`camera has no field '${name}'`)
+  }
+  for (const [name, spec] of Object.entries(CAMERA_FIELDS)) {
+    const value = camera[name]
+    if (spec.type === 'vec3') {
+      const valid = value != null && typeof value === 'object' && value.length === 3 &&
+        [0, 1, 2].every(i => typeof value[i] === 'number' && Number.isFinite(value[i]))
+      if (!valid) throw new TypeError(`camera.${name} must be three finite numbers`)
+    } else if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new TypeError(`camera.${name} must be a finite number`)
+    }
+  }
+  if ([0, 1, 2].every(i => Math.fround(camera.pos[i]) === Math.fround(camera.target[i]))) {
+    throw new RangeError('camera.pos must not equal camera.target')
+  }
+  if (!(camera.fov > 0 && camera.fov <= 179)) {
+    throw new RangeError(`camera.fov must be greater than 0 and at most 179 degrees (got ${camera.fov})`)
+  }
+  if (!(camera.height > 0)) {
+    throw new RangeError(`camera.height must be greater than 0 (got ${camera.height})`)
+  }
+  if (!(camera.near > 0)) {
+    throw new RangeError(`camera.near must be greater than 0 (got ${camera.near})`)
+  }
+  if (!(camera.far > camera.near)) {
+    throw new RangeError(`camera.far must be greater than camera.near (got ${camera.far})`)
+  }
+  return camera
+}
+
+function readCameraState (camera) {
+  const state = {}
+  const source = camera?._state && typeof camera._state === 'object'
+    ? camera._state
+    : (typeof camera?.toJSON === 'function' ? camera.toJSON() : camera)
+  for (const [name, spec] of Object.entries(CAMERA_FIELDS)) {
+    const value = source?.[name]
+    if (value === undefined) {
+      state[name] = spec.type === 'vec3' ? [...spec.default] : spec.default
+    } else {
+      state[name] = spec.type === 'vec3' && value != null && typeof value === 'object' && value.length === 3
+        ? [value[0], value[1], value[2]]
+        : value
+    }
+  }
+  return state
+}
+
+// Program-camera commit and per-frame bound-field preflight, matching upstream
+// CanvasRenderer._commitProgramCamera and _preflightCamera without hard-importing
+// the vendored engine core.
+export class ProgramCameraController {
+  constructor (pipeline) {
+    this.pipeline = pipeline
+    this.programCamera = null
+    this._literalPending = null
+  }
+
+  _camera () {
+    const camera = this.pipeline?.viewContext?.camera
+    return camera && typeof camera.set === 'function' ? camera : null
+  }
+
+  commit (programCamera, normalizedTime = 0) {
+    this.programCamera = programCamera && typeof programCamera === 'object' &&
+      programCamera.fields && typeof programCamera.fields === 'object'
+      ? programCamera
+      : null
+    this._literalPending = null
+    const camera = this._camera()
+    if (camera?._written && typeof camera._written.clear === 'function') {
+      camera._written.clear()
+    }
+    if (!this.programCamera || !camera) return null
+    const bound = Array.isArray(this.programCamera.bound) ? this.programCamera.bound : []
+    const literal = {}
+    for (const [name, value] of Object.entries(this.programCamera.fields)) {
+      if (!bound.includes(name)) literal[name] = value
+    }
+    this._literalPending = literal
+    return this.preflight(normalizedTime)
+  }
+
+  preflight (normalizedTime) {
+    const programCamera = this.programCamera
+    const pending = this._literalPending
+    const bound = Array.isArray(programCamera?.bound) ? programCamera.bound : []
+    if (!programCamera || (bound.length === 0 && !pending)) return null
+    const camera = this._camera()
+    if (!camera) return null
+
+    const state = readCameraState(camera)
+    const hostWritten = camera._written instanceof Set ? camera._written : null
+    const candidate = {}
+    try {
+      for (const [name, value] of Object.entries(pending ?? {})) {
+        if (!hostWritten?.has(name)) {
+          candidate[name] = Array.isArray(value) ? [...value] : value
+        }
+      }
+      if (bound.length > 0) {
+        const resolve = this.pipeline?.resolveUniformValue
+        if (typeof resolve !== 'function') {
+          throw new TypeError('Pipeline.resolveUniformValue is required to evaluate bound camera fields')
+        }
+        for (const name of bound) {
+          if (hostWritten?.has(name)) continue
+          if (!Object.hasOwn(CAMERA_FIELDS, name)) {
+            throw new TypeError(`camera has no field '${name}'`)
+          }
+          const [min, max] = CAMERA_FIELDS[name].range
+          const resolved = resolve.call(this.pipeline, programCamera.fields[name], normalizedTime, { min, max })
+          candidate[name] = Array.isArray(resolved) ? [...resolved] : resolved
+        }
+      }
+      validateProgramCamera({ ...state, ...candidate })
+    } catch (error) {
+      const refusal = new RangeError(`The program camera at time ${normalizedTime} is refused: ${error.message}`)
+      refusal.code = 'ERR_CAMERA_REFUSED'
+      refusal.time = normalizedTime
+      return refusal
+    }
+
+    if (Object.keys(candidate).length > 0) {
+      camera.set(candidate)
+    }
+    this._literalPending = null
+    if (hostWritten && typeof hostWritten.clear === 'function') {
+      hostWritten.clear()
+    }
+    return null
+  }
+}
+
 // Fat graph (tools/export-fat-graph.mjs) -> the runtime graph shape Pipeline consumes.
 export function reconstructGraph (fat) {
   const graph = {
@@ -21,10 +170,13 @@ export function reconstructGraph (fat) {
     allocations: new Map()
   }
   if (fat.shaders !== undefined) graph.shaders = fat.shaders
+  if (fat.camera !== undefined) graph.camera = fat.camera
   if (fat.gamut !== undefined) graph.gamut = fat.gamut
   if (fat.elementKeys !== undefined) graph.elementKeys = fat.elementKeys
   if (fat.stepStateKeys !== undefined) graph.stepStateKeys = fat.stepStateKeys
   if (fat.mediaSteps !== undefined) graph.mediaSteps = fat.mediaSteps
+  if (fat._isScene !== undefined) graph._isScene = fat._isScene
+  if (fat.sceneIR !== undefined) graph.sceneIR = fat.sceneIR
   return graph
 }
 
@@ -44,6 +196,8 @@ export class NoisemakerRenderer {
     this._outId = '__nm_output'
     this._outputTexture = null
     this._time = 0
+    this._programCamera = null
+    this._cameraRefusing = false
     this._fatGraph = null
     this._loadOptions = {}
     this._pendingInitialLoad = null
@@ -124,6 +278,9 @@ export class NoisemakerRenderer {
     this.graph = graph
     this.pipeline = pipeline
     this._outputTexture = backend.textures.get(this._outId).thin
+    this._programCamera = new ProgramCameraController(pipeline)
+    this._cameraRefusing = false
+    this._programCamera.commit(graph.camera, this._time ?? 0)
 
     if (previousPipeline && previousPipeline !== pipeline) {
       try { previousPipeline.dispose?.() } catch { /* noop */ }
@@ -180,6 +337,8 @@ export class NoisemakerRenderer {
     this.pipeline = null
     this.backend = null
     this.graph = null
+    this._programCamera = null
+    this._cameraRefusing = false
     this._outputTexture = null
     try { deadPipeline?.dispose?.({ backendLost: true }) } catch (error) { this._reportError(error) }
     try { this._onContextLost?.() } catch (error) { this._reportError(error) }
@@ -228,7 +387,17 @@ export class NoisemakerRenderer {
   /** Render one frame at a normalized 0..1 time and refresh the stable output texture. */
   renderFrame (normalizedTime, presentationTimestamp) {
     if (!this.pipeline || this._isContextLost) return
-    this._time = normalizedTime ?? this._time
+    const time = normalizedTime ?? this._time
+    const refusal = this._programCamera?.preflight(time) ?? null
+    if (refusal) {
+      if (!this._cameraRefusing) {
+        this._cameraRefusing = true
+        this._reportError(refusal)
+      }
+      return
+    }
+    this._cameraRefusing = false
+    this._time = time
     this.pipeline.render(this._time, presentationTimestamp)
     const id = this._resolveRenderSurfaceId()
     if (id) this.backend.copyTexture(id, this._outId)
@@ -336,6 +505,8 @@ export class NoisemakerRenderer {
     const size = opts.size || this.size
     const outputSurface = opts.outputSurface || this.graph?.renderSurface || 'o0'
     const time = opts.time ?? this._time
+    const refusal = this._programCamera?.preflight(time) ?? null
+    if (refusal) throw refusal
     const faces = await this.pipeline.renderCubemap({ size, outputSurface, time })
     if (!this._isLifecycleCurrent(generation) || this._isContextLost || this._disposed) return null
     // Babylon's cube face order is +X,-X,+Y,-Y,+Z,-Z — identical to the reference, so the 6 buffers
@@ -375,6 +546,8 @@ export class NoisemakerRenderer {
     if (backendLost && backend) this._invalidatedBackends.add(backend)
     this._destroyInvalidatedBackends()
     this.graph = null
+    this._programCamera = null
+    this._cameraRefusing = false
     this._fatGraph = null
     this._pendingInitialLoad = null
     this._outputTexture = null

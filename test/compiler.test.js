@@ -886,3 +886,23 @@ test('Pipeline resolves authored pass viewport into numeric viewportResolved coo
   assert.deepEqual(numericPass.viewportResolved, { x: 10, y: 20, w: 300, h: 400 })
 })
 
+test('export-fat-graph fatten rejects scene graphs with Babylon.js requires an effect graph.', async () => {
+  const { fatten } = await import('../tools/export-fat-graph.mjs')
+  const base = {
+    id: 'scene-graph',
+    source: 'scene(mesh("sphere")).write(o0)',
+    renderSurface: 'o0',
+    passes: [],
+    textures: new Map(),
+    programs: {}
+  }
+  assert.throws(
+    () => fatten({ ...base, _isScene: true, sceneIR: { nodes: [] } }),
+    /Babylon\.js requires an effect graph\./
+  )
+  assert.throws(
+    () => fatten({ ...base, _isScene: false, sceneIR: { nodes: [] } }),
+    /Babylon\.js requires an effect graph\./
+  )
+})
+
