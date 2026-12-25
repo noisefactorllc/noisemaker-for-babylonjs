@@ -206,16 +206,20 @@ test('BabylonBackend uploads borrowed VideoFrame and caller can close immediatel
 
 test('NoisemakerRenderer and parity harness apply static and bound program cameras in WebGL2', async () => {
   await ensureBundle(false)
-  const defaultFat = await exportFatGraph(`search synth, points, render
-noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+  // Time-invariant 3D geometry filling [-1, 1]^3 so camera viewpoint changes
+  // visibly move rendered pixels on both hardware Metal and SwiftShader GL,
+  // and frameA -> frameB differences come purely from the bound camera.
+  const sceneBody = 'heightmap3d(heightTex: solid(color: #ffffff), colorTex: testPattern(pattern: uvMap), volumeSize: x16, heightScale: 1).renderLandscape3d(viewMode: perspective, rotation: vec3(90, 0, 0), bgAlpha: 0, ambient: 1, diffuseIntensity: 0, specularIntensity: 0).write(o0)'
+  const defaultFat = await exportFatGraph(`search synth, synth3d, render
+${sceneBody}
 render(o0)`)
-  const staticFat = await exportFatGraph(`search synth, points, render
+  const staticFat = await exportFatGraph(`search synth, synth3d, render
 camera(pos: [0, 0, 2], fov: 30)
-noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+${sceneBody}
 render(o0)`)
-  const boundFat = await exportFatGraph(`search synth, points, render
+  const boundFat = await exportFatGraph(`search synth, synth3d, render
 camera(pos: [osc(), 0, 5], fov: 60)
-noise().pointsEmit().pointsRender(viewMode: perspective).write(o0)
+${sceneBody}
 render(o0)`)
 
   const browser = await chromium.launch({ headless: true, args: LAUNCH_ARGS })
