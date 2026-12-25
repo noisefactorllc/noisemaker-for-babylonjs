@@ -5,7 +5,7 @@ import { NullEngine } from '@babylonjs/core/Engines/nullEngine.js'
 
 import { BabylonBackend } from '../src/runtime/babylonBackend.js'
 import { BabylonFrameExportAdapter } from '../src/runtime/babylonFrameExport.js'
-import { NoisemakerRenderer, reconstructGraph } from '../src/runtime/renderer.js'
+import { CAMERA_FIELD_RANGES, NoisemakerRenderer, reconstructGraph } from '../src/runtime/renderer.js'
 
 const DESCRIPTOR = Object.freeze({
   width: 4,
@@ -1399,5 +1399,17 @@ render(o0)`)
   } finally {
     renderer.dispose()
     engine.dispose()
+  }
+})
+
+test('CAMERA_FIELD_RANGES matches vendored core.CAMERA_FIELDS ranges exactly', async () => {
+  const { bootEngine } = await import('../vendor/engine.mjs')
+  const { core } = await bootEngine()
+  assert.deepEqual(
+    Object.keys(CAMERA_FIELD_RANGES).sort(),
+    Object.keys(core.CAMERA_FIELDS).sort()
+  )
+  for (const [name, spec] of Object.entries(core.CAMERA_FIELDS)) {
+    assert.deepEqual([...CAMERA_FIELD_RANGES[name]], [...spec.range], `range mismatch for camera.${name}`)
   }
 })
