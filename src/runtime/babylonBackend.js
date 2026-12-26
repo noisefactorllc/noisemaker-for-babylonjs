@@ -155,8 +155,8 @@ function mipLevelSize (dim, level) {
 // Parse `uniform <type> <name>[N];` declarations out of GLSL source so we can declare
 // them to Babylon's Effect and dispatch the correct setter by type. (webgl2.js gets this
 // from gl.getActiveUniform; we read it from source — same result for our shaders.)
-const UNIFORM_RE = /\buniform\s+(?:highp\s+|mediump\s+|lowp\s+)?(\w+)\s+(\w+)\s*(?:\[\s*\d+\s*\]\s*)?;/g
-function parseUniforms (source) {
+const UNIFORM_RE = /\buniform\s+(?:highp\s+|mediump\s+|lowp\s+)?(\w+)\s+(\w+)\s*(?:\[\s*(\d+)\s*\]\s*)?;/g
+export function parseUniforms (source) {
   const uniformTypes = {} // name -> 'float'|'int'|'bool'|'vec2'|...
   const samplerNames = []
   let m
@@ -167,7 +167,7 @@ function parseUniforms (source) {
     if (type.startsWith('sampler')) {
       if (!samplerNames.includes(name)) samplerNames.push(name)
     } else {
-      uniformTypes[name] = type
+      uniformTypes[name] = type === 'float' && m[3] ? 'float[]' : type
     }
   }
   return { uniformTypes, samplerNames, uniformNames: Object.keys(uniformTypes) }
@@ -1315,6 +1315,9 @@ export class BabylonBackend {
   _setUniform (effect, name, type, value, truncateInt = false) {
     const vector = this._isUniformVector(value)
     switch (type) {
+      case 'float[]':
+        effect.setFloatArray(name, vector ? value : [value])
+        break
       case 'float':
         effect.setFloat(name, vector ? value[0] : value)
         break

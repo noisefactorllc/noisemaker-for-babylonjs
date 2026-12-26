@@ -8,7 +8,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { BabylonBackend } from '../src/runtime/babylonBackend.js'
+import { BabylonBackend, parseUniforms } from '../src/runtime/babylonBackend.js'
+import { ThinEngine } from '@babylonjs/core/Engines/thinEngine.js'
+import { Effect } from '@babylonjs/core/Materials/effect.js'
 import { Constants } from '@babylonjs/core/Engines/constants.js'
 import { AlphaState as BabylonAlphaState } from '@babylonjs/core/States/alphaCullingState.js'
 
@@ -163,6 +165,21 @@ test('UBO packing: a TypedArray vector packs its components, not zeros', () => {
   const floats = readFloats(backend._packUniformsWithLayout(uniforms, layout, 0))
   assert.deepEqual(floats.slice(0, 2), [0.5, 0.75], 'slot entry takes the TypedArray components')
   assert.deepEqual(floats.slice(8, 11), [1, 2, 3], 'byte entry takes the TypedArray components')
+})
+
+test('audio uniforms upload all 128 samples while scalar floats use the first value', () => {
+  const prog = parseUniforms('uniform highp float audioWaveform[128]; uniform float audioSpectrum [ 128 ]; uniform float gain;')
+  const audioWaveform = Float32Array.from({ length: 128 }, (_, i) => i / 128)
+  const audioSpectrum = Float32Array.from(audioWaveform, x => 1 - x)
+  const uploads = {}
+  const engine = Object.create(ThinEngine.prototype)
+  engine._gl = { uniform1fv: (name, values) => { uploads[name] = Array.from(values) } }
+  const effect = Object.create(Effect.prototype)
+  effect._pipelineContext = engine
+  effect.setFloat = (name, value) => { uploads[name] = value }
+  makeBackend()._bindUniforms({ uniforms: { audioWaveform, gain: [2, 3] } }, prog, effect,
+    { globalUniforms: { audioSpectrum } })
+  assert.deepEqual(uploads, { audioWaveform: [...audioWaveform], gain: 2, audioSpectrum: [...audioSpectrum] })
 })
 
 test('_setUniform unpacks TypedArray vectors for vec/ivec and scalar types', () => {
