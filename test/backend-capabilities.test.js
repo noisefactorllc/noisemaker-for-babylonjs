@@ -668,6 +668,56 @@ test('BabylonBackend createTexture tracks mipmaps and persistent flags and gener
   assert.deepEqual(bindPasses[2].__copyScale, [1, 1])
 })
 
+test('raw fullscreen target applies viewport and transparent clear before drawing', () => {
+  const calls = []
+  const gl = {
+    COLOR_BUFFER_BIT: 16384,
+    bindFramebuffer () {}, createFramebuffer: () => ({}), framebufferTexture2D () {},
+    viewport: (...args) => calls.push(['viewport', ...args]),
+    clearColor: (...args) => calls.push(['color', ...args]),
+    clear: mask => calls.push(['clear', mask])
+  }
+  const { backend } = makeBackend(gl)
+  backend._glTexOf = () => ({})
+  backend._drawFullscreenInto = () => calls.push(['draw'])
+  const target = { width: 100, height: 80 }
+  backend._bindPass = { viewport: { x: 3, y: 4, width: 12, height: 8 }, clear: true }
+  backend._renderToTextureTarget(target, {})
+  backend._bindPass = { viewportResolved: { x: 1, y: 2, w: 5, h: 6 }, clear: false }
+  backend._renderToTextureTarget(target, {})
+  backend._bindPass = {}
+  backend._renderToTextureTarget(target, {})
+  assert.deepEqual(calls, [
+    ['viewport', 3, 4, 12, 8], ['color', 0, 0, 0, 0], ['clear', 16384], ['draw'],
+    ['viewport', 1, 2, 5, 6], ['draw'], ['viewport', 0, 0, 100, 80], ['draw']
+  ])
+})
+
+test('media drains every 64 MiB outside frames and resets across frame boundaries', () => {
+  const gl = new BudgetWebGL2({ maxTextureSize: 4096 })
+  const { backend } = makeBackend(gl)
+  const calls = []
+  gl.finish = () => calls.push('finish')
+  gl.flush = () => calls.push('flush')
+  const previous = globalThis.OffscreenCanvas
+  globalThis.OffscreenCanvas = class { width = 4096; height = 2048 }
+  try {
+    const upload = () => backend.updateTextureFromSource('media', new OffscreenCanvas())
+    upload()
+    backend.beginFrame()
+    upload()
+    upload()
+    backend.endFrame()
+    upload()
+    upload()
+    upload()
+    assert.deepEqual(calls, ['flush', 'flush', 'flush', 'finish', 'flush'])
+  } finally {
+    if (previous === undefined) delete globalThis.OffscreenCanvas
+    else globalThis.OffscreenCanvas = previous
+  }
+})
+
 test('BabylonBackend _resolvePassViewportBox resolves dynamic and numeric viewport specifications', () => {
   const backend = Object.create(BabylonBackend.prototype)
   assert.equal(backend._resolvePassViewportBox(null), null)

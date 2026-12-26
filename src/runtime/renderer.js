@@ -276,6 +276,7 @@ export class NoisemakerRenderer {
     this._isContextLost = true
 
     const deadPipeline = this.pipeline
+    deadPipeline?.backend?.closeFrameExportQueues?.(true)
     if (this.backend) this._invalidatedBackends.add(this.backend)
     this.pipeline = null
     this.backend = null
@@ -474,6 +475,7 @@ export class NoisemakerRenderer {
     this._disposed = true
     this._advanceLifecycle({ backendLost })
     this._removeContextObservers()
+    this.pipeline?.backend?.closeFrameExportQueues?.(backendLost)
     try { this._cubeInternal?.dispose?.() } catch { /* noop */ }
     const pipeline = this.pipeline
     const backend = this.backend

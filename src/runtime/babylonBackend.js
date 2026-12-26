@@ -196,6 +196,8 @@ function parseGlobalName (texId) {
 export class BabylonBackend {
   constructor (engine) {
     this.engine = engine
+    this._inFrame = false
+    this._offFrameUploadBytes = 0
     this.textures = new Map() // id -> { internal, thin, rtw, width, height, format }
     this.programs = new Map() // id -> { wrapper, uniformTypes, samplerSet }
     this.uniformBuffers = new Map()
@@ -261,7 +263,17 @@ export class BabylonBackend {
   static isAvailable () { return true }
 
   createFrameExportQueue (options = {}) {
-    return new FrameExportQueue(new BabylonFrameExportAdapter(this), options)
+    const queues = this._exportQueues ??= new Set()
+    const queue = new FrameExportQueue(new BabylonFrameExportAdapter(this), options)
+    queue._onClose = () => queues.delete(queue)
+    queues.add(queue)
+    return queue
+  }
+
+  closeFrameExportQueues (backendLost) {
+    for (const queue of this._exportQueues || []) {
+      try { queue.close({ backendLost }) } catch (error) { console.warn('Frame export cleanup failed', error) }
+    }
   }
 
   async init () {
@@ -662,6 +674,14 @@ export class BabylonBackend {
       this.engine.resetTextureCache?.()
     }
 
+    if (!this._inFrame) {
+      this._offFrameUploadBytes = (this._offFrameUploadBytes ?? 0) + width * height * 4
+      if (this._offFrameUploadBytes >= 64 * 1024 * 1024) {
+        this._offFrameUploadBytes = 0
+        if (gl.finish) gl.finish()
+        else gl.flush?.()
+      } else gl.flush?.()
+    }
     return { width, height }
   }
 
@@ -846,9 +866,8 @@ export class BabylonBackend {
         this._bindInputs(this._bindPass, rec, wrapper.effect, this._bindState)
         this._bindUniforms(this._bindPass, rec, wrapper.effect, this._bindState)
         this._bindUniformBlocks(this._bindPass, rec, this._bindState)
-        // webgl2.js viewport precedence (viewportTex branch): a pass rendering into a texture
-        // target uses the TARGET's full size — an authored/resolved viewport is inert here.
-        // Babylon's EffectRenderer already sets the RT's full-size viewport; no raw override.
+        // EffectRenderer has bound the RTT by the time onApply fires.
+        if (this._managedDraw) this._preparePassTarget(this._bindPass)
       })
 
       await this._whenReady(wrapper, cleaned, id)
@@ -914,6 +933,21 @@ export class BabylonBackend {
 
   // ---- pass execution --------------------------------------------------------
 
+  _preparePassTarget (pass, target) {
+    const gl = this.gl
+    const box = this._resolvePassViewportBox(pass)
+    // Keep Babylon's pixel viewport cache coherent for the next full-size pass.
+    if (box || target) {
+      const { x, y, w, h } = box || { x: 0, y: 0, w: target.width, h: target.height }
+      if (this.engine._viewport) this.engine._viewport(x, y, w, h)
+      else gl.viewport(x, y, w, h)
+    }
+    if (pass?.clear) {
+      gl.clearColor(0, 0, 0, 0)
+      gl.clear(gl.COLOR_BUFFER_BIT)
+    }
+  }
+
   executePass (pass, state) {
     const effectivePass = (pass.storageTextures || (pass.outputs && pass.outputs.outputBuffer))
       ? this._convertComputeToRender(pass)
@@ -950,10 +984,15 @@ export class BabylonBackend {
     if (outRec.mipmaps) {
       // A mipmapped output must not be rendered through EffectRenderer: the RTT unbind fires
       // Babylon's auto-mipgen (gl.generateMipmap on the float chain — invalid/different from
-      // the reference). Raw FBO + full-size viewport + Babylon-managed draw instead.
+      // the reference). Use a raw FBO with a Babylon-managed draw instead.
       this._renderToTextureTarget(outRec, prog)
     } else {
-      this.effectRenderer.render(prog.wrapper, outRec.rtw)
+      this._managedDraw = true
+      try {
+        this.effectRenderer.render(prog.wrapper, outRec.rtw)
+      } finally {
+        this._managedDraw = false
+      }
     }
     this._bindPass = null
     this._bindState = null
@@ -963,8 +1002,7 @@ export class BabylonBackend {
   // Render into a texture target through a RAW FBO (Babylon-managed draw, raw framebuffer
   // binding). Used for every pass whose target is a mipmapped texture: EffectRenderer's RTT
   // unbind would trigger Babylon's generateMipmap auto-fill, which neither the reference
-  // (NEAREST blit chain after the frame) nor this port uses. The full-size viewport is set
-  // explicitly because no Babylon RTT binding runs (webgl2.js viewportTex precedence).
+  // (NEAREST blit chain after the frame) nor this port uses.
   _renderToTextureTarget (outRec, prog) {
     if (!this._rawFbos) this._rawFbos = new Map()
     const gl = this.gl
@@ -979,7 +1017,7 @@ export class BabylonBackend {
     } else {
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo)
     }
-    gl.viewport(0, 0, outRec.width, outRec.height)
+    this._preparePassTarget(this._bindPass, outRec)
     this._drawFullscreenInto(prog, this._bindPass, this._bindState)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     this.engine.wipeCaches(true)
@@ -1025,10 +1063,7 @@ export class BabylonBackend {
       for (let i = 0; i < texes.length; i++) { gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, texes[i], 0); bufs.push(gl.COLOR_ATTACHMENT0 + i) }
       gl.drawBuffers(bufs)
     }
-    // webgl2.js viewportTex precedence: texture targets render at the TARGET's full size;
-    // authored/resolved viewports are inert for texture passes (viewport overrides removed —
-    // they rendered the ca3d volume simulate pass inset and broke pixel parity).
-    gl.viewport(0, 0, viewportRec.width, viewportRec.height)
+    this._preparePassTarget(pass, viewportRec)
     this._applyBlendMode(pass.blend)
     this._drawFullscreenInto(prog, pass, state)
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
@@ -1064,7 +1099,8 @@ export class BabylonBackend {
     if (!outRec) { console.warn(`[BabylonBackend] points ${pass.id}: no output ${outputId}`); this._recordMissingRenderTarget('fbo', outputId, pass.id); return }
     const count = this._pointCount(pass, state)
     if (!count) return
-    this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
+    this.engine.bindFramebuffer(outRec.rtw)
+    this._preparePassTarget(pass)
     const effect = prog.wrapper.effect
     this.engine.enableEffect(prog.wrapper.drawWrapper)
     this._bindInputs(pass, prog, effect, state)
@@ -1163,7 +1199,8 @@ export class BabylonBackend {
     const outRec = this.textures.get(outputId)
     if (!outRec) { console.warn(`[BabylonBackend] triangles ${pass.id}: no output ${outputId}`); this._recordMissingRenderTarget('fbo', outputId, pass.id); return }
     const count = this._triCount(pass, state)
-    this.engine.bindFramebuffer(outRec.rtw) // bind FBO + viewport (full target size)
+    this.engine.bindFramebuffer(outRec.rtw)
+    this._preparePassTarget(pass)
     this._ensureDepthBuffer(outRec) // attach a DEPTH_COMPONENT24 renderbuffer to the bound FBO
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LESS); gl.depthMask(true)
     // webgl2.js cull state: 'none' rasterizes two-sided, 'front' culls front faces, and
@@ -1234,7 +1271,7 @@ export class BabylonBackend {
     const dst = this.textures.get(outputId)
     if (!dst) return
     const srcThin = this._resolveInput(pass.inputs?.src, state)
-    this._bindPass = { __copySrc: srcThin, __copyScale: [1, 1] }
+    this._bindPass = { ...pass, __copySrc: srcThin, __copyScale: [1, 1] }
     this.engine.setAlphaMode(Constants.ALPHA_DISABLE)
     this._renderToTextureTarget(dst, { wrapper: this._copyWrapper, uniformTypes: {}, samplerSet: new Set(['src']), hasCustomVertex: false })
     this._bindPass = null
@@ -1681,8 +1718,20 @@ export class BabylonBackend {
 
   // ---- frame lifecycle / present / readback ----------------------------------
 
-  beginFrame () { /* no-op: surfaces persist; EffectRenderer does not auto-clear */ }
-  endFrame () { /* no-op: engine flushes on readback */ }
+  beginFrame () {
+    this._inFrame = true
+    this._offFrameUploadBytes = 0
+  }
+
+  endFrame () {
+    this.abortFrame()
+    this.gl?.flush?.()
+  }
+
+  abortFrame () {
+    this._inFrame = false
+    this._offFrameUploadBytes = 0
+  }
 
   present (textureId) {
     // Offscreen parity reads surfaces directly; on-screen presentation is a P4 concern.
@@ -1764,6 +1813,7 @@ export class BabylonBackend {
     if (this._destroyed) return
     this._destroyed = true
     const { skipTextures = false, abandonRawResources = false } = options
+    this.closeFrameExportQueues(abandonRawResources)
 
     if (!skipTextures) {
       for (const id of [...this.textures.keys()]) this.destroyTexture(id, { abandonRawResources })

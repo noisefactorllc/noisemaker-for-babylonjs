@@ -144,6 +144,8 @@ export class FrameExportQueue {
 
     this._generation++
     this._closed = true
+    this._onClose?.()
+    this._onClose = null
     this._configured = false
     let destroyError
     if (options.backendLost === true) {

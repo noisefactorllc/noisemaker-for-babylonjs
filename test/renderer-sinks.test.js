@@ -589,6 +589,25 @@ test('backend abandonment disposes rebuilt managed resources without deleting in
   assert.equal(backend._emptyVAO, null)
 })
 
+test('renderer disposal releases pending exports before pipeline teardown unless lost', () => {
+  for (const backendLost of [false, true]) {
+    const { backend, gl } = makeBackend()
+    const renderer = new NoisemakerRenderer({})
+    renderer.backend = backend
+    let closedBeforeDispose = false
+    renderer.pipeline = { backend, dispose () { closedBeforeDispose = queue.adapter === null } }
+    const queue = renderer.createFrameExportQueue({ slots: 2 })
+    queue.configure(DESCRIPTOR)
+    queue.enqueue('source', 123, () => assert.fail('disposed export'))
+    gl.calls.length = 0
+    renderer.dispose({ backendLost })
+    assert.equal(closedBeforeDispose, true)
+    assert.equal(gl.calls.some(([name]) => name === 'deleteBuffer'), !backendLost)
+    assert.ok(queue._slots.every(slot => slot.adapterSlot === null && !slot.pending))
+    assert.equal(backend._exportQueues.size, 0)
+  }
+})
+
 test('Babylon frame export uses a bounded non-blocking queue and packed top-down frames', () => {
   const { gl, backend } = makeBackend()
   const queue = backend.createFrameExportQueue({ slots: 2 })
