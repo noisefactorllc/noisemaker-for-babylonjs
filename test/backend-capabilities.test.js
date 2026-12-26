@@ -32,6 +32,7 @@ class BudgetWebGL2 {
       LINEAR: 0x2601,
       CLAMP_TO_EDGE: 0x812f,
       UNPACK_FLIP_Y_WEBGL: 0x9240,
+      UNPACK_PREMULTIPLY_ALPHA_WEBGL: 0x9241,
       UNSIGNED_BYTE: 0x1401
     })
     this.maxDrawBuffers = maxDrawBuffers
@@ -120,6 +121,10 @@ function makeBackend (gl) {
   const backend = Object.create(BabylonBackend.prototype)
   const engine = {
     _gl: gl,
+    _unpackFlipY (value) {
+      if (this.cachedFlip !== value) gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, value)
+      this.cachedFlip = value
+    },
     createRawTexture (data, width, height, format, generateMipMaps, invertY, samplingMode, compression, type) {
       if (width === 1 && height === 1) {
         return { getEngine: () => engine }
@@ -319,6 +324,47 @@ test('updateTextureFromSource handles mock VideoFrame dimensions, rotation, and 
   }
 })
 
+test('raw fullscreen, points and billboard draws ignore host culling and depth', () => {
+  for (const mode of ['fullscreen', 'points', 'billboards']) {
+    const backend = Object.create(BabylonBackend.prototype)
+    const noop = () => {}
+    let cull = true
+    let depth = true
+    let applied = [true, true]
+    const draws = []
+    const draw = () => draws.push(applied)
+    const applyStates = () => { applied = [cull, depth] }
+    backend.engine = {
+      enableEffect: noop, bindFramebuffer: noop, unBindFramebuffer: noop, wipeCaches: noop,
+      setState: value => { cull = value }, setDepthBuffer: value => { depth = value }, applyStates
+    }
+    backend.gl = { bindVertexArray: noop, disable: noop, drawArrays: draw }
+    backend.effectRenderer = { bindBuffers: noop, draw () { applyStates(); draw() } }
+    backend.textures = new Map([['out', { rtw: {} }]])
+    backend._pointCount = () => 1
+    backend._bindInputs = backend._bindUniforms = backend._bindUniformBlocks = backend._setBlendRaw = noop
+    const prog = { wrapper: {} }
+    if (mode === 'fullscreen') backend._drawFullscreenInto(prog, {}, {})
+    else backend._executePoints({ outputs: { color: 'out' } }, prog, {}, mode)
+    assert.deepEqual(draws, [[false, false]], mode)
+  }
+})
+
+test('MIDI and mesh uploads clear host inversion and premultiplication', () => {
+  const gl = new BudgetWebGL2({})
+  const { backend } = makeBackend(gl)
+  backend._glTexOf = () => ({})
+  const uploads = []
+  gl.texSubImage2D = () => uploads.push([gl.pixelStore[gl.UNPACK_FLIP_Y_WEBGL], gl.pixelStore[gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL]])
+  for (const method of ['uploadDataTexture', '_uploadMeshTexture']) {
+    backend.engine._unpackFlipY(true)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
+    backend.textures.set('data', { width: 2, height: 2 })
+    backend[method]('data', new Float32Array(16), 2, 2, 'rgba32f')
+  }
+  assert.deepEqual(uploads, [[false, false], [false, false]])
+})
+
 test('updateTextureFromSource recreates texture when dimensions change and applies flipY', () => {
   const gl = new BudgetWebGL2({ maxDrawBuffers: 4, maxTextureSize: 8192, maxColorBytesPerSample: 32 })
   const { backend } = makeBackend(gl)
@@ -330,6 +376,7 @@ test('updateTextureFromSource recreates texture when dimensions change and appli
   globalThis.OffscreenCanvas = MockCanvas
 
   try {
+    backend.engine._unpackFlipY(true)
     const source1 = new MockCanvas(64, 32)
     const res1 = backend.updateTextureFromSource('tex', source1, { flipY: true })
     assert.deepEqual(res1, { width: 64, height: 32 })
@@ -337,6 +384,9 @@ test('updateTextureFromSource recreates texture when dimensions change and appli
     assert.equal(initialRec.width, 64)
     assert.equal(initialRec.height, 32)
     assert.equal(gl.pixelStore[gl.UNPACK_FLIP_Y_WEBGL], false) // reset to false after upload
+
+    backend.engine._unpackFlipY(true)
+    assert.equal(gl.pixelStore[gl.UNPACK_FLIP_Y_WEBGL], true, 'next host upload honors cached flip')
 
     // Re-upload with same dimensions reuses texture record
     const resSame = backend.updateTextureFromSource('tex', source1, { flipY: false })
@@ -685,8 +735,9 @@ test('BabylonBackend.uploadDataTexture and uploadMeshData dispose replaced textu
   backend.programs = new Map()
   backend.uniformBuffers = new Map()
   backend._clearRtw = () => {}
-  backend.gl = { TEXTURE_2D: 0x0de1, RGBA: 0x1908, FLOAT: 0x1406, bindTexture: () => {}, texSubImage2D: () => {} }
+  backend.gl = { TEXTURE_2D: 0x0de1, RGBA: 0x1908, FLOAT: 0x1406, bindTexture: () => {}, texSubImage2D: () => {}, pixelStorei: () => {} }
   const engine = {
+    _unpackFlipY: () => {},
     resetTextureCache: () => {},
     createRenderTargetTexture: () => {
       const id = created.length + 1

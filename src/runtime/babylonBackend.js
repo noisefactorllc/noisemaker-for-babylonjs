@@ -510,6 +510,8 @@ export class BabylonBackend {
     const glTex = this._glTexOf(rec)
     try {
       gl.bindTexture(gl.TEXTURE_2D, glTex)
+      this.engine._unpackFlipY(false)
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.FLOAT, data)
     } finally {
       gl.bindTexture(gl.TEXTURE_2D, null)
@@ -534,6 +536,8 @@ export class BabylonBackend {
     const glTex = this._glTexOf(rec)
     try {
       gl.bindTexture(gl.TEXTURE_2D, glTex)
+      this.engine._unpackFlipY(false)
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, width, height, gl.RGBA, gl.FLOAT, data)
     } finally {
       gl.bindTexture(gl.TEXTURE_2D, null)
@@ -643,7 +647,7 @@ export class BabylonBackend {
     if (!glTex) return { width: 0, height: 0 }
 
     try {
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, flipY)
+      this.engine._unpackFlipY(flipY)
       gl.texImage2D(
         gl.TEXTURE_2D,
         0,
@@ -653,7 +657,7 @@ export class BabylonBackend {
         source
       )
     } finally {
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+      this.engine._unpackFlipY(false)
       gl.bindTexture(gl.TEXTURE_2D, null)
       this.engine.resetTextureCache?.()
     }
@@ -1044,6 +1048,9 @@ export class BabylonBackend {
       this._bindUniforms(pass, prog, effect, state)
       this._bindUniformBlocks(pass, prog, state)
     }
+    // The host may have left a mirrored front face or depth testing enabled.
+    this.engine.setState(false)
+    this.engine.setDepthBuffer(false)
     this.effectRenderer.bindBuffers(effect)
     this.effectRenderer.draw()
   }
@@ -1066,6 +1073,10 @@ export class BabylonBackend {
     // Babylon's setAlphaMode(ALPHA_ADD) is (SRC_ALPHA, ONE), which scales each deposit by its own
     // alpha and crushes the HDR trail accumulation (dim/low-contrast output). Raw gl is safe here
     // because the points draw is a raw gl.drawArrays (not a Babylon-managed draw).
+    // Raw draws bypass Babylon's state flush. Flush before overriding blend.
+    this.engine.setState(false)
+    this.engine.setDepthBuffer(false)
+    this.engine.applyStates()
     this._setBlendRaw(pass.blend)
     gl.bindVertexArray(this._emptyVAO)
     gl.drawArrays(drawMode === 'billboards' ? gl.TRIANGLES : gl.POINTS, 0, drawMode === 'billboards' ? count * 6 : count)
