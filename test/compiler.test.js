@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { exportFatGraph } from '../src/compiler/index.js'
+import { reconstructGraph } from '../src/runtime/renderer.js'
 
 const sourcePosition = (lex, source, line, column) => {
   const matches = lex(source).filter(token => token.position && token.position.line === line && token.position.column === column)
@@ -19,6 +20,42 @@ test('compiler exportFatGraph produces fat graph with passes, programs, and vali
     const shaderSource = program.fragment || program.glsl
     assert.ok(typeof shaderSource === 'string' && shaderSource.length > 0, `Program ${id} missing non-empty shader text`)
   }
+})
+
+test('Babylon.js kit keeps labelled inline controls and particle surfaces through JSON intake', async () => {
+  const dsl = `search synth, filter, render, points
+migration 12
+noise().perlin(_id: "field", octaves: 3).write(o1)
+noise().lighting(heightTex: read(o1)).write(o2)
+noise().pointsEmit(_id: "emit", heightTex: read(o1), diffuseTex: read(o2)).flow().pointsRender().write(o0)
+render(o0)`
+  const fat = await exportFatGraph(dsl)
+  const graph = reconstructGraph(JSON.parse(JSON.stringify(fat)))
+  assert.equal(graph.source, dsl)
+  assert.equal(graph.renderSurface, 'o0')
+
+  const field = graph.passes.find(p => p.effectFunc === 'perlin')
+  assert.equal(graph.passes[0].effectFunc, 'noise')
+  assert.equal(field.stateId, 'id_field@synth.perlin')
+  assert.equal(graph.elementKeys.field.key, field.stateId)
+  assert.deepEqual(field.inputs, {})
+  assert.equal(field.uniformSpecs.octaves.type, 'int')
+  assert.equal(field.uniforms.octaves, 3)
+  const write = graph.passes.find(p => p.outputs.color === 'global_o1')
+  assert.equal(write.inputs.src, field.outputs.color)
+  const lighting = graph.passes.find(p => p.effectFunc === 'lighting')
+  assert.equal(lighting.inputs.heightMap, 'global_o1')
+
+  const emit = graph.passes.find(p => p.effectFunc === 'pointsEmit' && p.name === 'init')
+  const flow = graph.passes.find(p => p.effectFunc === 'flow' && p.name === 'agent')
+  assert.equal(emit.stateId, 'id_emit@render.pointsEmit')
+  assert.equal(emit.outputs.outXYZ, 'global_xyz_id_emit@render.pointsEmit')
+  assert.equal(graph.elementKeys.emit.state.global_xyz, emit.outputs.outXYZ)
+  assert.equal(flow.inputs.xyzTex, emit.outputs.outXYZ)
+  assert.equal(flow.inputs.heightTex, 'global_o1')
+  assert.equal(flow.inputs.diffuseTex, 'global_o2')
+  const deposit = graph.passes.find(p => p.effectFunc === 'pointsRender' && p.name === 'deposit_0')
+  assert.equal(deposit.inputs.xyzTex, flow.outputs.outXYZ)
 })
 
 test('compiler handles chained variable alias syntax with terminal write blit', async () => {
